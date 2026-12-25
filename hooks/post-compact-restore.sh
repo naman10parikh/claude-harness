@@ -2,6 +2,9 @@
 # Post-compaction context restore. Fires via SessionStart with "compact" matcher.
 # Re-injects critical context after auto-compaction.
 
+# Claude Code keeps at most 10,000 characters of a hook's output. Over that, the model sees only the first 2,000. So
+# every file gets a share here, and its heading names the file for the rest (test/hook-output-cap.test.js).
+
 set -euo pipefail
 
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(pwd)}"
@@ -36,34 +39,34 @@ fi
 
 # 2. Active task
 if [ -f "$TASK_FILE" ]; then
-  echo "=== ACTIVE TASK (resume this) ==="
-  cat "$TASK_FILE"
+  echo "=== ACTIVE TASK (resume this; the start of .claude/active-task.md) ==="
+  head -c 1500 "$TASK_FILE"
   echo ""
 fi
 
 # 3. Anchor state
 if [ -f "$ANCHOR_FILE" ]; then
-  echo "=== ANCHOR STATE ==="
-  cat "$ANCHOR_FILE"
+  echo "=== ANCHOR STATE (the start of .claude/anchor-state.md) ==="
+  head -c 2000 "$ANCHOR_FILE"
   echo ""
 fi
 
 # 4. Recent daily log
 if [ -f "$DAILY_FILE" ]; then
-  echo "=== TODAY'S LOG (last 40 lines) ==="
-  tail -40 "$DAILY_FILE"
+  echo "=== TODAY'S LOG (the end of memory/daily/$TODAY.md) ==="
+  tail -c 1200 "$DAILY_FILE"
   echo ""
 fi
 
 # 5. Handoff doc
 if [ -f "$HANDOFF_FILE" ]; then
-  echo "=== HANDOFF DOC ==="
-  head -60 "$HANDOFF_FILE"
+  echo "=== HANDOFF DOC (the start of .claude/handoff.md) ==="
+  head -c 2200 "$HANDOFF_FILE"
   echo ""
 fi
 
 # 6. Uncommitted files
-MODIFIED=$({ git -C "$PROJECT_DIR" diff --name-only 2>/dev/null || true; } | head -15)
+MODIFIED=$({ git -C "$PROJECT_DIR" diff --name-only 2>/dev/null || true; } | head -12 | cut -c1-100)
 if [ -n "$MODIFIED" ]; then
   echo "=== UNCOMMITTED FILES ==="
   echo "$MODIFIED"
@@ -72,7 +75,7 @@ fi
 
 # 7. Recent commits
 echo "=== RECENT COMMITS ==="
-git -C "$PROJECT_DIR" log --oneline -5 2>/dev/null || echo "(none)"
+{ git -C "$PROJECT_DIR" log --oneline -5 2>/dev/null || echo "(none)"; } | cut -c1-120
 echo ""
 
 # 8. Instructions
