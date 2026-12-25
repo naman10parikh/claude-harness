@@ -79,7 +79,7 @@ const deps = checked ?? [];
 const tried = trial(deps);
 const proposals = [
   ...(tried
-    ? [`In-range updates (${tried.tried.join(", ")}) were tried on the CI runner: tests and evals ${tried.ok ? "pass, so run `${CONFIG.pm} update` in a pull request" : "fail, so keep the current versions"}.`]
+    ? [`In-range updates (${tried.tried.join(", ")}) were tried on the CI runner: tests and evals ${tried.ok ? "pass, so run `${CONFIG.pm} update` in a pull request" : evals.failures.length ? "fail, but the evals already failed without them, so fix those first" : "fail, so keep the current versions"}.`]
     : []),
   ...evals.failures.map((f) => `Fix the failing eval: ${f}`),
   ...(evals.passed > (base.evals_passed ?? 0) && !evals.failed

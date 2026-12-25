@@ -46,7 +46,10 @@ if [ -f "$SESSION_COUNTER" ]; then
   COMPACT_COUNT=$(cat "$SESSION_COUNTER")
   if [ "$COMPACT_COUNT" -ge 1 ]; then
     # Auto-write handoff signal for auto-switch.sh to detect
-    echo "COMPACTION_EXIT $(date '+%Y-%m-%d %H:%M:%S')" > /tmp/claude-session-signal
+    # (the loop names its own signal file, and restarts on this word)
+    if [ -n "${CLAUDE_SESSION_SIGNAL:-}" ]; then
+      echo "context-degraded" > "$CLAUDE_SESSION_SIGNAL"
+    fi
 
     # Write migration instructions file (Path B — standalone terminal)
     MIGRATION_FILE="$PROJECT_DIR/.claude/migration-pending.md"

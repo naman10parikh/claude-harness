@@ -62,7 +62,21 @@ fi
 echo -n "Settings: "
 if [ -f "$CLAUDE_DIR/settings.local.json" ]; then
   if python3 -m json.tool "$CLAUDE_DIR/settings.local.json" >/dev/null 2>&1 || node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$CLAUDE_DIR/settings.local.json" 2>/dev/null; then
-    echo "OK (valid JSON)"
+    # init writes absolute hook paths, so they break when the project folder moves.
+    LOST=$(node -e '
+      const { hooks = {} } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+      for (const { command = "" } of Object.values(hooks).flat().flatMap((e) => e.hooks ?? [])) {
+        const path = /^\/(?:\\.|[^\s\\\x22$\x27])+\.sh/.exec(command)?.[0].replace(/\\(.)/g, "$1");
+        if (path && !require("fs").existsSync(path)) console.log("  " + path);
+      }' "$CLAUDE_DIR/settings.local.json" 2>/dev/null || true)
+    if [ -n "$LOST" ]; then
+      echo "FAILED (hook scripts not found, so these hooks cannot run)"
+      echo "$LOST"
+      echo "  Fix: correct these paths in $CLAUDE_DIR/settings.local.json"
+      ERRORS=$((ERRORS + 1))
+    else
+      echo "OK (valid JSON)"
+    fi
   else
     echo "INVALID JSON (the hooks in it cannot load)"
     ERRORS=$((ERRORS + 1))

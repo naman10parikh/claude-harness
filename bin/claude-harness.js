@@ -48,6 +48,13 @@ async function initCommand(targetDir, options) {
     }
   }
 
+  // Without a terminal nobody can answer a prompt, so say which flags are missing and fail.
+  const missing = ["name", ...Object.keys(CHOICES)].filter((flag) => options[flag] === undefined);
+  if (missing.length > 0 && !process.stdin.isTTY) {
+    console.log(c.red(`  No terminal to ask in. Run init with: ${missing.map((flag) => `--${flag}`).join(", ")}`));
+    process.exit(1);
+  }
+
   // Check if already initialized
   if (existsSync(claudeDir) && !options.force) {
     const existing = existsSync(join(claudeDir, "settings.local.json"));
