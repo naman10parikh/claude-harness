@@ -113,9 +113,10 @@ if [ -f "$PROJECT_DIR/.mcp.json" ]; then
 fi
 
 # Load anchor state if it exists (post-compaction recovery)
+# `stat -c` first: on Linux `stat -f` prints about the file system and still fails, so its text would end up in the sum.
 ANCHOR_FILE="$PROJECT_DIR/.claude/anchor-state.md"
 if [ -f "$ANCHOR_FILE" ]; then
-  ANCHOR_AGE=$(( ($(date +%s) - $(stat -f %m "$ANCHOR_FILE" 2>/dev/null || echo "$(date +%s)")) / 60 ))
+  ANCHOR_AGE=$(( ($(date +%s) - $(stat -c %Y "$ANCHOR_FILE" 2>/dev/null || stat -f %m "$ANCHOR_FILE" 2>/dev/null || date +%s)) / 60 ))
   if [ "$ANCHOR_AGE" -lt 120 ]; then
     echo ""
     echo "=== POST-COMPACTION ANCHOR STATE (${ANCHOR_AGE}m ago) ==="
@@ -133,7 +134,7 @@ fi
 # Load last-session-output if it exists (auto-switch continuity)
 LAST_OUTPUT_FILE="$PROJECT_DIR/.claude/last-session-output.md"
 if [ -f "$LAST_OUTPUT_FILE" ]; then
-  LAST_OUTPUT_AGE=$(( ($(date +%s) - $(stat -f %m "$LAST_OUTPUT_FILE" 2>/dev/null || echo "$(date +%s)")) / 60 ))
+  LAST_OUTPUT_AGE=$(( ($(date +%s) - $(stat -c %Y "$LAST_OUTPUT_FILE" 2>/dev/null || stat -f %m "$LAST_OUTPUT_FILE" 2>/dev/null || date +%s)) / 60 ))
   if [ "$LAST_OUTPUT_AGE" -lt 60 ]; then
     echo ""
     echo "=== LAST SESSION FINAL STATE (${LAST_OUTPUT_AGE}m ago — auto-switch continuity) ==="
@@ -164,7 +165,7 @@ fi
 if [ -n "$TERMINAL_CONTEXT" ]; then
   TERMINAL_HANDOFF="$PROJECT_DIR/.claude/terminals/${TERMINAL_CONTEXT}-handoff.md"
   if [ -f "$TERMINAL_HANDOFF" ]; then
-    HANDOFF_AGE=$(( ($(date +%s) - $(stat -f %m "$TERMINAL_HANDOFF" 2>/dev/null || echo "$(date +%s)")) / 60 ))
+    HANDOFF_AGE=$(( ($(date +%s) - $(stat -c %Y "$TERMINAL_HANDOFF" 2>/dev/null || stat -f %m "$TERMINAL_HANDOFF" 2>/dev/null || date +%s)) / 60 ))
     if [ "$HANDOFF_AGE" -lt 120 ]; then
       echo ""
       echo "=== TERMINAL HANDOFF ($TERMINAL_CONTEXT — ${HANDOFF_AGE}m ago) ==="
