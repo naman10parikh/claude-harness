@@ -23,10 +23,6 @@ TypeScript strict, Claude Agent SDK, Zod, pino (logging), Vitest
 4. One thing at a time. One tool working end-to-end beats five stubs.
 5. Test the agent loop. Run the agent, watch it work, fix what breaks.
 
-## Skills (15 available)
-
-`/deep-think` `/architect` `/sprint` `/troubleshoot` `/self-improve` `/validate` `/recover` `/handoff` `/memory-compression` `/skill-creator` `/harness-review` `/model-routing` `/integrate-resources` `/skill-routing` `/loop-integration`
-
 ## Agent Architecture
 
 - SOUL.md: Identity and boundaries (human-authored, never auto-modified)

@@ -14,7 +14,7 @@
 
 <p align="center"><a href="#quick-start">Quick start</a> · <a href="https://naman10parikh.github.io/claude-harness/">Website</a> · <a href="docs/README.md">How it works</a> · <a href="AGENTS.md">AGENTS.md</a> · <a href="llms.txt">llms.txt</a> · <a href="skills/">Skills</a> · <a href="https://github.com/naman10parikh/claude-harness/discussions">Discussions</a> · <a href="https://github.com/naman10parikh">All projects</a></p>
 
-**One command installs a tested Claude Code harness: skills, hooks, rules, sub-agents and memory.**
+**One command installs a tested Claude Code harness: skills, hooks, rules, settings and memory.**
 
 Claude Harness is an agent employee, a packaged specialist agent with its own skills, memory and tests. It owns one job: the whole harness, as a template. Its persona is Harness. Coding agents use it through its skills, its MCP server and its command line. A scheduled job runs its evals and proposes fixes. A person makes every change.
 
@@ -24,7 +24,7 @@ _Claude Harness is part of an agent-native play for agent-native systems that ca
 <!-- fleet:header:end -->
 
 claude-harness copies a tested Claude Code setup into any project: skills, lifecycle hooks, rules,
-sub-agents, settings and a memory folder. The next session starts with the project's context loaded,
+settings and, in the pro and expert tiers, a memory folder. The next session starts with the project's context loaded,
 dangerous commands blocked, and notes that survive context compaction. It comes in three tiers,
 installs with one command, and an agent can run it without prompts.
 
@@ -71,7 +71,7 @@ Cursor (`.cursor/mcp.json`), Gemini CLI (`.gemini/settings.json`) and most other
 gemini extensions install https://github.com/naman10parikh/claude-harness
 ```
 
-**One skill** (3 in all, in [skills/](skills/)), in any agent that reads Agent Skills:
+**One skill** (18 in all, in [skills/](skills/)), in any agent that reads Agent Skills:
 
 ```bash
 gemini skills install https://github.com/naman10parikh/claude-harness --path skills/install-harness
@@ -91,7 +91,7 @@ Codex, Cursor, OpenCode, GitHub Copilot and other agents read [AGENTS.md](AGENTS
 
 ## Quick start
 
-It needs Node.js 18 or later, git and bash. From your project folder:
+It needs Node.js 20.18.1 or later, git and bash. From your project folder:
 
 ```bash
 npx -y -p github:naman10parikh/claude-harness claude-harness init --name shop --language typescript --tier pro --type web-app
@@ -103,9 +103,9 @@ claude
 ```
 
 Leave out the flags and `init` asks the four questions instead. `npx claude-harness init` runs the npm
-release 1.0.0 from March 2026, which is older than this repository. To try it without touching your
-machine, `claude-harness sandbox-run --tier pro` installs it inside an E2B microVM first (needs
-`E2B_API_KEY`).
+release 1.0.0 from March 2026, which is older than this repository. `claude-harness sandbox-run`
+is a smoke test: it runs the bash installer with a small part of the payload inside an E2B microVM
+(needs `E2B_API_KEY`). It does not install a chosen tier.
 
 | Tier | What it installs |
 | --- | --- |
@@ -127,7 +127,7 @@ claude-harness packages one such scaffold, built over 100+ sessions, so you do n
 Session starts ──► SessionStart hook injects context, memory, learnings, git status
        │
        ▼
-   You work ──► Rules load when you edit matching files (.ts → TypeScript rules)
+   You work ──► Rules are loaded from the start; a skill loads when you use it
        │
        ▼
  Context fills ──► PreCompact hook saves the anchor state and a backup to disk
@@ -136,7 +136,7 @@ Session starts ──► SessionStart hook injects context, memory, learnings, g
 After compaction ──► the compact-matcher SessionStart hook re-injects what was saved
        │
        ▼
- Session ends ──► SessionEnd hook writes a summary; the Stop hook warns about uncommitted work
+ Session ends ──► SessionEnd hook writes a summary; the Stop hook holds Claude back over uncommitted work
        │
        ▼
  Next session ──► SessionStart reads yesterday's summary
@@ -153,7 +153,7 @@ conversation, and a short bash script saves the active task and recent files to
 | **Monday morning** | Re-explain the architecture, standards and recent work | The session loads them |
 | **After compaction** | Context lost; solved bugs debugged again | Memory flushed before compaction and restored after |
 | **The same bug twice** | Fixed again from scratch | LEARNINGS.md is read first |
-| **Forgot to commit** | Found out later | The Stop hook warns before the session ends |
+| **Forgot to commit** | Found out later | The Stop hook stops Claude from finishing with more than three changed files |
 | **A destructive command** | It runs | The PreToolUse blocker stops it (exit 2) |
 | **A new teammate** | A long walkthrough | Clone the repository; the context loads |
 
@@ -179,16 +179,16 @@ Each reads its event as JSON on stdin.
 | [`context-monitor.sh`](hooks/context-monitor.sh) | SessionStart | Flags stale plans, memory bloat and uncommitted work |
 | [`pre-compact-memory-flush.sh`](hooks/pre-compact-memory-flush.sh) | PreCompact | Saves the anchor state and a backup |
 | [`post-compact-restore.sh`](hooks/post-compact-restore.sh) | SessionStart (compact) | Re-injects context after compaction |
-| [`stop-verify.sh`](hooks/stop-verify.sh) | Stop | Warns about uncommitted work |
+| [`stop-verify.sh`](hooks/stop-verify.sh) | Stop | Stops Claude from finishing while more than three tracked files have uncommitted changes, unless `CONTEXT.md` is one of them. Lets go after repeated tries within a minute. |
 | [`session-end-log.sh`](hooks/session-end-log.sh) | SessionEnd | Logs a session summary to daily memory |
 | Destructive-command blocker | PreToolUse: Bash | Blocks `rm -rf /`, `sudo rm -rf`, `mkfs`, `dd if=/dev` and the like |
 | Protected-file blocker (pro, expert) | PreToolUse: Write, Edit | Blocks edits to lockfiles and `.env` files |
 
 ### Rules, memory and auto-switch
 
-- **Rules:** 7 files in [`rules/`](rules/) that load by file type (TypeScript, code quality, docs,
+- **Rules:** 7 files in [`rules/`](rules/) that load every session (TypeScript, code quality, docs,
   React, design and more).
-- **Memory:** CLAUDE.md and `memory/MEMORY.md` load every session; skills and rules load on demand;
+- **Memory:** CLAUDE.md, the rules and `memory/MEMORY.md` load every session; skills load on demand;
   `.claude/anchor-state.md`, `.claude/backups/`, `memory/daily/` and `memory/LEARNINGS.md` carry the
   state across compactions. See [docs/MEMORY-SYSTEM.md](docs/MEMORY-SYSTEM.md).
 - **Auto-switch:** `scripts/auto-switch.sh` runs Claude Code in a loop and starts a fresh session when
@@ -210,7 +210,7 @@ Each reads its event as JSON on stdin.
 
 ```bash
 pnpm install          # no build step
-pnpm test             # 19 unit tests of the installer
+pnpm test             # 20 unit tests of the installer
 pnpm run eval         # 23 golden tasks: payload invariants, live installs, the CLI, MCP server, hooks
 pnpm improve          # the self-improvement loop; writes logs/improve/latest.md
 ```
@@ -226,11 +226,11 @@ Every project in this fleet is graded on the same 11 harness components and on s
 | Memory | ✅ | memory/MEMORY.md:1; lib/memory-search.mjs:145 (BM25, `claude-harness memory-search`); memory/LEARNINGS.md |
 | Skills | ✅ | skills/install-harness/SKILL.md:1 (+2 more written for it; 15 shipped harness skills) |
 | Tools/CLIs | ✅ | package.json:7-8 (claude-harness, claude-harness-mcp); bin/claude-harness.js:301 (init flags) |
-| Hooks | ✅ | .claude/settings.json:7-68 (6 events); hooks/hooks.json:4; hooks/session-start-context.sh:1; templates/settings.local.json (blockers read stdin) |
+| Hooks | ✅ | .claude/settings.json:6-98 (6 events); hooks/hooks.json:4; hooks/session-start-context.sh:1; templates/settings.local.json (blockers read stdin) |
 | Sub-agents | ✅ | .claude/agents/harness-auditor.md:1; .claude/agents/payload-reviewer.md:1 |
 | MCPs | ✅ | mcp-server.mjs:118 (3 tools); .mcp.json:3 |
 | Dispatch | ✅ | scripts/improve.mjs:1 (review, extract, propose, try); .github/workflows/improve.yml:10-12 (daily); .github/workflows/test.yml:16 (weekly) |
-| Evals | ✅ | eval/run-eval.mjs:318 (L1, L2, L3: 23 golden tasks, every tier's hook paths among them); test/install.test.js (19); .github/workflows/test.yml:38-41 |
+| Evals | ✅ | eval/run-eval.mjs:318 (L1, L2, L3: 23 golden tasks, every tier's hook paths among them); test/install.test.js (20); .github/workflows/test.yml:38-41 |
 | Observability | ✅ | lib/run-log.mjs:30 (logs/runs.jsonl); bin/install.js:397 (every install); lib/sandbox-run.mjs:138 |
 | Sandbox/Infra | ✅ | lib/sandbox-run.mjs:107 (E2B Sandbox.create) |
 | Self-improvement | ✅ | dsip.json:5 (L2); scripts/improve.mjs:1 |

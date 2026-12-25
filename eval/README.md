@@ -16,9 +16,18 @@ This harness ships with the same eval discipline it scaffolds for others: the ha
 
 ```bash
 pnpm run eval      # the 23 golden tasks
-pnpm test          # 19 unit tests of the installer
+pnpm test          # 20 unit tests of the installer
 node bin/claude-harness.js --help
 ```
+
+## What these tasks do not prove
+
+No task runs a model, so a green run does not show that the harness makes a model work better. To check that by hand:
+
+1. Pick five small tasks, each with a pass or fail check you can run.
+2. Run each task at least three times in a bare project and three times in the same project with the pro tier installed. Use the same model, the same prompt and a fresh copy each time.
+3. Record the date, the model name, the pass rate, the steps and the tokens for both sides.
+4. Keep the results in this folder. Quote no other numbers as proof that this harness helps.
 
 ## Observer
 

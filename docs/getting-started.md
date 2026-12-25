@@ -3,30 +3,25 @@
 ## Prerequisites
 
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed and authenticated
+- Node.js 20.18.1 or later
 - Bash (macOS/Linux/WSL)
-- Git (for session tracking and worktree agents)
+- Git (the hooks read commits and changed files)
 
 ## Installation
 
-### Quick Install (Recommended)
+From your project folder:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/naman10parikh/claude-harness/main/install.sh | bash
+npx -y -p github:naman10parikh/claude-harness claude-harness init
 ```
+
+It asks for a name, a language, a tier and a project type. Pass `--name`, `--language`, `--tier` and `--type` to skip the questions.
 
 This:
-1. Copies hooks, skills, rules, agents, and memory templates into your project's `.claude/` directory
-2. Creates `settings.local.json` with hook wiring and environment variables
-3. Creates `memory/` directory with MEMORY.md, LEARNINGS.md, and daily/ subdirectory
-4. Does NOT modify your existing CLAUDE.md — you write your own project identity
-
-### Manual Install
-
-```bash
-git clone https://github.com/naman10parikh/claude-harness.git
-cd claude-harness
-./install.sh --target /path/to/your/project
-```
+1. Copies the tier's skills, hooks and rules into `.claude/`, and its scripts into `scripts/`
+2. Writes `.claude/settings.local.json` with the hook wiring and environment variables
+3. For `pro` and `expert`, creates `memory/` with MEMORY.md, LEARNINGS.md and a `daily/` folder
+4. Writes `CLAUDE.md` only when you have none. `--force` replaces the one you have
 
 ### What Gets Installed
 
@@ -34,11 +29,11 @@ cd claude-harness
 your-project/
 ├── .claude/
 │   ├── settings.local.json      # Hook wiring + env vars
-│   ├── hooks/                   # 12 lifecycle scripts
-│   ├── skills/                  # 36 slash commands
-│   ├── rules/                   # 6 context-aware rule files
-│   └── agents/                  # 7 sub-agent definitions
-└── memory/
+│   ├── hooks/                   # starter 2, pro 6, expert 6
+│   ├── skills/                  # starter 2, pro 5, expert 18
+│   └── rules/                   # rules for the tier and your language
+├── scripts/                     # verify.sh; pro and expert add auto-switch.sh
+└── memory/                      # pro and expert only
     ├── MEMORY.md                # Long-term memory index
     ├── LEARNINGS.md             # Mistake/rule database
     └── daily/                   # Daily session logs
@@ -64,22 +59,19 @@ cd your-project
 claude
 ```
 
-On startup, you'll see the session context injection:
+On startup, the session-start hook adds the project's context to the session. Its output looks like this (shortened, pro tier, TypeScript):
 
 ```
-=== ENERGY PLATFORM — SESSION CONTEXT ===
+=== SESSION CONTEXT ===
 Date: 2026-03-17
 
-=== CONTEXT HEALTH CHECK ===
-[CONTEXT MONITOR] No daily log for 2026-03-17. Will be auto-created.
-
 === INVENTORY ===
-Skills: 36 | Rules: 6 | Sub-agents: 7
+Skills: 5 | Rules: 3
 
-=== READY. You are a co-founder with full autonomy. Act accordingly. ===
+=== READY ===
 ```
 
-This means all hooks fired successfully. The harness is active.
+This means the session-start hook ran. It does not test the other hooks.
 
 ## Core Workflow
 
@@ -94,7 +86,7 @@ The `session-start-context.sh` hook runs on every session start. It loads:
 - Last 10 git commits
 - Unread resources alert
 - Git status summary
-- Skills/rules/agents inventory count
+- Skills and rules count
 
 You don't need to do anything — this happens automatically.
 
@@ -117,46 +109,30 @@ When your context hits 80% capacity:
 
 1. **PreCompact hook fires** — writes anchor state, backup, and daily log entry
 2. **Claude auto-compacts** — summarizes the conversation
-3. **PostCompact hook fires** — re-injects anchor state, active task, daily log, recent commits
-4. **You continue working** — the harness bridged the compaction gap
+3. **The SessionStart hook with the `compact` matcher fires.** It re-injects the anchor state, active task, daily log and recent commits
+4. **You continue working**
 
-After 2 compactions, the harness enforces a hard stop. Start a new session.
+Starter has no compaction hooks. From the second compaction on, the hooks print a warning and ask for a handoff. They do not end the session, so start a new one yourself.
 
 ### 4. Session End (Automatic)
 
-The `session-end-log.sh` hook writes a summary to `memory/daily/YYYY-MM-DD.md`. The `worktree-cleanup.sh` hook removes abandoned agent worktrees.
+In `pro` and `expert`, the `session-end-log.sh` hook adds the time and the number of modified files to `memory/daily/YYYY-MM-DD.md`.
 
 ## Verifying the Installation
 
 Check that everything is wired correctly:
 
 ```bash
-# Hooks present
-ls .claude/hooks/
-# Should show 12 .sh files
-
-# Skills present
-ls .claude/skills/ | wc -l
-# Should show 36 directories
-
-# Settings wired
-cat .claude/settings.local.json | python3 -m json.tool
-# Should show hooks for SessionStart, PreToolUse, PostToolUse, PreCompact, Stop, SessionEnd
-
-# Sub-agents present
-ls .claude/agents/
-# Should show 7 .md files
+bash scripts/verify.sh
 ```
+
+It checks CLAUDE.md, skills, hooks, rules, settings, memory, git and the `claude` command. The settings of `pro` and `expert` wire SessionStart, PreToolUse, PreCompact, Stop and SessionEnd. Starter wires SessionStart, PreToolUse and Stop.
 
 ## Customizing for Your Project
 
 ### Disable Hooks You Don't Need
 
-Edit `settings.local.json` and remove hook entries. Common removals:
-
-- `complete-story-alignment.sh` — only relevant if you have a vision doc at `docs/VISION.md`
-- `post-push-verify.sh` — only relevant if you deploy via Vercel + GitHub Actions
-- `screenshot-cleanup.sh` — only relevant if you use visual testing
+Edit `.claude/settings.local.json` and remove the hook's entry. For example, remove the `Stop` entry if you do not want `stop-verify.sh` to hold the session while more than three files are uncommitted.
 
 ### Change the Compaction Threshold
 
@@ -177,7 +153,7 @@ Research suggests 80% is the sweet spot (claudefa.st).
 
 ### Add Project-Specific Rules
 
-Create `.claude/rules/my-rule.md` with your project's conventions. Rules load automatically based on glob patterns.
+Create `.claude/rules/my-rule.md` with your project's conventions. A rule loads in every session unless its frontmatter has a `paths:` list, such as `paths: ["**/*.ts"]`. Claude Code ignores a `globs:` key.
 
 ### Enable MCP Servers
 
@@ -189,7 +165,7 @@ Edit `settings.local.json`:
 }
 ```
 
-Available servers are defined in `.mcp.json` at your project root.
+`init` does not write a `.mcp.json`. Define your servers in one at your project root first, then list their names here.
 
 ## Next Steps
 

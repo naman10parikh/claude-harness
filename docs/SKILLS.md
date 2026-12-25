@@ -78,5 +78,5 @@ Keep descriptions short — they're always in memory. Put detail in the process 
 ## Skill vs Rule vs Hook
 
 - **Skill:** Multi-step workflow, invoked by name or auto-matched
-- **Rule:** Context loaded when matching files are edited (glob patterns)
+- **Rule:** Context loaded every session, or only for matching files when it has a `paths:` list
 - **Hook:** Shell script triggered by lifecycle events (automatic)

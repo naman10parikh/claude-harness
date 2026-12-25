@@ -75,9 +75,11 @@ echo -n "Memory: "
 if [ -d "$PROJECT_DIR/memory" ]; then
   MEM_FILES=$(find "$PROJECT_DIR/memory" -name "*.md" -type f 2>/dev/null | wc -l | tr -d ' ')
   echo "OK ($MEM_FILES files)"
-else
+elif grep -q 'pre-compact-memory-flush' "$CLAUDE_DIR/settings.local.json" 2>/dev/null; then
   echo "MISSING (run: claude-harness init)"
   ERRORS=$((ERRORS + 1))
+else
+  echo "none (the starter tier has no memory folder)"
 fi
 
 # 7. Git

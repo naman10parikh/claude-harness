@@ -11,8 +11,8 @@ description: How skills scale without bloating context. Progressive disclosure a
 
 ## Rules for Progressive Disclosure
 
-- `.claude/rules/` files use **glob patterns** — loaded ONLY when matching files are touched.
-- Example: `typescript.md` with `globs: ["*.ts", "*.tsx"]` only loads when editing TypeScript.
+- A `.claude/rules/` file with a `paths:` list loads only when Claude works with a matching file. Without `paths:` it loads in every session.
+- Example: a rule with `paths: ["**/*.ts", "**/*.tsx"]` loads only for TypeScript files. A `globs:` key is ignored.
 - This means you can have 100 rules and Claude only sees the 2-3 relevant ones.
 
 ## MCP Tool Search

@@ -41,10 +41,11 @@ if [ -f "$SESSION_COUNTER" ]; then
 fi
 
 # Check: uncommitted source files (excluding backups, lockfiles, daily logs)
-MODIFIED=$(git -C "$PROJECT_DIR" diff --name-only 2>/dev/null \
+# `|| true` keeps pipefail from ending the hook when nothing changed or there is no git repository.
+MODIFIED=$({ git -C "$PROJECT_DIR" diff --name-only 2>/dev/null \
   | grep -v '.claude/backups/' \
   | grep -v 'pnpm-lock' \
-  | grep -v 'memory/daily/' \
+  | grep -v 'memory/daily/' || true; } \
   | wc -l | tr -d ' ')
 
 if [ "$MODIFIED" -gt 3 ]; then

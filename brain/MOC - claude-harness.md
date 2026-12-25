@@ -21,11 +21,11 @@ every doc and names every top-level folder so nothing is an orphan.
 
 ## Spine docs (root)
 
-- [`CLAUDE.md`](../CLAUDE.md) — agent operating brief + harness-component map + the two-harness distinction
+- [`CLAUDE.md`](../CLAUDE.md) — what Claude Code loads here; imports `AGENTS.md`
 - [`CONTEXT.md`](../CONTEXT.md) — current state, what's next, deeper-doc pointers
 - [`QUICKSTART.md`](../QUICKSTART.md) — install + build/run commands, inline
 - [`README.md`](../README.md) — human/OSS front door
-- [`AGENTS.md`](../AGENTS.md) — this repo's agent-orchestration conventions
+- [`AGENTS.md`](../AGENTS.md) — the one source for every agent: the two surfaces, tools, tests, what not to do
 
 ## Non-spine root docs
 
@@ -38,7 +38,7 @@ every doc and names every top-level folder so nothing is an orphan.
 
 - [[Product - Scaffolder Architecture]] — how `init`/`verify` work, tiers, payload formula
 - The product payload (shipped, in `package.json` `files`): `bin/`, `templates/`, `skills/`,
-  `rules/`, `hooks/`, `agents/`, `examples/`, `scripts/`, `docs/`
+  `rules/`, `hooks/`, `examples/`, `scripts/`, `docs/`
 - This repo's own harness: `.claude/`, `brain/`, `identity/`, `memory/`
 
 ## Operations — end-user docs (`docs/`)
@@ -73,15 +73,15 @@ every doc and names every top-level folder so nothing is an orphan.
 | `skills/`      | product payload | skill catalog the scaffolder installs                     |
 | `rules/`       | product payload | rule files the scaffolder installs                        |
 | `hooks/`       | product payload | lifecycle hooks the scaffolder installs                   |
-| `agents/`      | product payload | sub-agent definitions the scaffolder installs             |
+| `agents/`      | not shipped     | seven general sub-agents; nothing installs them today     |
 | `examples/`    | product payload | sample CLAUDE.md per project type                         |
 | `scripts/`     | product payload | helper scripts (`verify.sh`, `auto-switch.sh`)            |
 | `docs/`        | product payload | end-user documentation                                    |
-| `.claude/`     | repo's harness  | this repo's own skills/rules/hooks/agents/commands        |
+| `.claude/`     | repo's harness  | this repo's own skills/rules/hooks/agents                 |
 | `brain/`       | repo's harness  | this knowledge graph (Obsidian vault)                     |
 | `identity/`    | repo's harness  | agent-format identity files                               |
 | `memory/`      | repo's harness  | long-term memory + learnings                              |
-| `test/`        | dev             | vitest suite (`install.test.js`, 19 tests)                |
+| `test/`        | dev             | vitest suite (`install.test.js`, 20 tests)                |
 | `eval/`        | dev             | harness evaluation discipline                             |
 | `.github/`     | dev             | CI workflows                                              |
 | `node_modules/`| dev             | dependencies (gitignored)                                 |

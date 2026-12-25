@@ -17,26 +17,24 @@ DAILY_DIR="$MEMORY_DIR/daily"
 BACKUP_DIR="$PROJECT_DIR/.claude/backups"
 ANCHOR_FILE="$PROJECT_DIR/.claude/anchor-state.md"
 COMPACT_COUNTER="/tmp/claude-compact-counter-$$"
-SESSION_COUNTER="/tmp/claude-compact-session-count"
+# One count per session: Claude Code sends session_id in the JSON on stdin. Without it, the shared file is used.
+SESSION_ID=$({ [ -t 0 ] || cat; } | grep -o '"session_id" *: *"[^"]*"' | head -1 | cut -d'"' -f4 | tr -cd 'A-Za-z0-9-' || true)
+SESSION_COUNTER="/tmp/claude-compact-session-count${SESSION_ID:+-$SESSION_ID}"
 TODAY=$(date '+%Y-%m-%d')
 DAILY_FILE="$DAILY_DIR/$TODAY.md"
 TIMESTAMP=$(date '+%Y-%m-%dT%H-%M-%S')
 BACKUP_FILE="$BACKUP_DIR/pre-compact-$TIMESTAMP.md"
 
 LEARNINGS_FILE="$MEMORY_DIR/LEARNINGS.md"
-COMPRESS_SCRIPT="$PROJECT_DIR/scripts/memory-compress.sh"
 LEARNINGS_THRESHOLD=500
 
 mkdir -p "$DAILY_DIR" "$BACKUP_DIR"
 
-# --- Check LEARNINGS.md size and trigger compression if needed ---
+# --- Check LEARNINGS.md size and warn if it is too long ---
 if [ -f "$LEARNINGS_FILE" ]; then
   LEARNINGS_LINES=$(wc -l < "$LEARNINGS_FILE" | tr -d ' ')
-  if [ "$LEARNINGS_LINES" -gt "$LEARNINGS_THRESHOLD" ] && [ -x "$COMPRESS_SCRIPT" ]; then
-    "$COMPRESS_SCRIPT" 2>/dev/null || true
-    echo "LEARNINGS.md was $LEARNINGS_LINES lines — compression triggered."
-  elif [ "$LEARNINGS_LINES" -gt "$LEARNINGS_THRESHOLD" ]; then
-    echo "WARNING: LEARNINGS.md is $LEARNINGS_LINES lines (threshold: $LEARNINGS_THRESHOLD) but scripts/memory-compress.sh not found."
+  if [ "$LEARNINGS_LINES" -gt "$LEARNINGS_THRESHOLD" ]; then
+    echo "WARNING: LEARNINGS.md is $LEARNINGS_LINES lines (threshold: $LEARNINGS_THRESHOLD). Use the recall skill to archive old entries."
   fi
 fi
 
@@ -128,7 +126,7 @@ TERMINAL_CONTEXT="${CLAUDE_TERMINAL_CONTEXT:-unknown}"
     echo ""
     echo "**CRITICAL: Resume by spawning the grid. Do NOT pick up random tasks.**"
     echo "Run: agentgrid 2x2 claude (or whatever grid size matches the mission count)"
-    echo "Then inject missions via: ./scripts/inject-task.sh %PANE --file .claude/vp-missions/{role}.md"
+    echo "Then tell each pane to read its own mission file: .claude/vp-missions/{role}.md"
   fi
   echo ""
   echo "### [NEXT ACTION] — the very next thing to do"

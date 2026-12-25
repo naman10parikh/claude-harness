@@ -25,10 +25,10 @@ guarded by a vitest suite — **19 tests** in `test/install.test.js` — that mu
 change to the installer or the bundled payload.
 
 The repo deliberately holds two harnesses and they must never be confused: the **product payload**
-(top-level `bin/ templates/ skills/ rules/ hooks/ agents/ examples/ scripts/ docs/`, all listed in
+(top-level `bin/ templates/ skills/ rules/ hooks/ examples/ scripts/ docs/`, all listed in
 `package.json` `files`) is what users receive; **this repo's own harness** (`.claude/ brain/
 identity/ memory/`) is how agents behave while developing here. Editing the wrong surface is the
-most common failure mode and is called out in `CLAUDE.md` and `AGENTS.md`.
+most common failure mode and is called out in `AGENTS.md`.
 
 ## Related Notes
 

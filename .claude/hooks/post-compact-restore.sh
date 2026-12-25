@@ -17,7 +17,9 @@ TODAY=$(date '+%Y-%m-%d')
 DAILY_FILE="$PROJECT_DIR/memory/daily/$TODAY.md"
 TASK_FILE="$PROJECT_DIR/.claude/active-task.md"
 HANDOFF_FILE="$PROJECT_DIR/.claude/handoff.md"
-SESSION_COUNTER="/tmp/claude-compact-session-count"
+# One count per session, the same file name as in pre-compact-memory-flush.sh.
+SESSION_ID=$({ [ -t 0 ] || cat; } | grep -o '"session_id" *: *"[^"]*"' | head -1 | cut -d'"' -f4 | tr -cd 'A-Za-z0-9-' || true)
+SESSION_COUNTER="/tmp/claude-compact-session-count${SESSION_ID:+-$SESSION_ID}"
 
 echo "=== CONTEXT RESTORED AFTER COMPACTION ==="
 echo ""
@@ -110,7 +112,7 @@ else
     echo ">>> A grid spawn was in progress before compaction. RESUME IT."
     echo ">>>   1. Read .claude/vp-missions/ to understand the company"
     echo ">>>   2. Spawn grid: agentgrid NxM claude"
-    echo ">>>   3. Inject missions: ./scripts/inject-task.sh %PANE --file .claude/vp-missions/{role}.md"
+    echo ">>>   3. Tell each pane to read its own mission file: .claude/vp-missions/{role}.md"
     echo ">>> Do NOT pick up random tasks from the shared task list."
     echo ">>> The mission files ARE your next action."
   else

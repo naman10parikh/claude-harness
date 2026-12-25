@@ -26,22 +26,17 @@
     "hooks": {
       "path": "hooks/",
       "count": 6,
-      "description": "Lifecycle shell scripts (session-start context load, pre-compact memory flush, post-compact restore, stop-verify, session-end log, audit-log) wired via templates/settings.local.json."
-    },
-    "commands": {
-      "path": ".claude/commands/",
-      "count": 16,
-      "description": "Slash commands for operating this repo (/start, /status, /wrap-up, /handoff, /validate, ...)."
+      "description": "Lifecycle shell scripts (session-start context load, pre-compact memory flush, post-compact restore, stop-verify, session-end log, context monitor) wired via templates/settings.local.json."
     },
     "rules": {
       "path": "rules/",
       "count": 7,
-      "description": "Context-aware rule files auto-loaded by glob match (code-quality, git-discipline, language rules)."
+      "description": "Rule files loaded at the start of every session (code-quality, git-discipline, language rules)."
     },
     "agents": {
       "path": "agents/",
       "count": 7,
-      "description": "Sub-agent definitions (code-reviewer, test-writer, research-agent, ...) installed to .claude/agents/."
+      "description": "Sub-agent definitions (code-reviewer, test-writer, research-agent, ...). Nothing installs them today."
     }
   },
   "capabilities": {
