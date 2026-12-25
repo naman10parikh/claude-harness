@@ -23,10 +23,6 @@ TypeScript strict, Next.js 15 (App Router, RSC), Tailwind, shadcn/ui, Zustand, S
 4. One thing at a time. Complete fully, deploy, verify, then next.
 5. Test as a user. Open browser, click through, screenshot.
 
-## Skills (15 available)
-
-`/deep-think` `/architect` `/sprint` `/troubleshoot` `/self-improve` `/validate` `/recover` `/handoff` `/memory-compression` `/skill-creator` `/harness-review` `/model-routing` `/integrate-resources` `/skill-routing` `/loop-integration`
-
 ## Session Protocol
 
 1. Start: Read this file + memory/daily/ for context.

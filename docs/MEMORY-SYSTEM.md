@@ -12,10 +12,10 @@ Claude Code auto-compacts conversations when context fills up. Each compaction r
 Tier 1: Bootstrap (always loaded)
   CLAUDE.md         → Project config, operating instructions
   memory/MEMORY.md  → Curated long-term decisions
+  .claude/rules/    → Conventions (a rule with a paths: list loads only for matching files)
 
 Tier 2: On-Demand (loaded when needed)
   .claude/skills/   → Workflows loaded by trigger
-  .claude/rules/    → Context loaded by file pattern
 
 Tier 3: Recovery (loaded after compaction)
   .claude/anchor-state.md    → What we were doing pre-compaction

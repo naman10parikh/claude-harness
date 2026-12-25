@@ -77,6 +77,14 @@ describe("starter tier", () => {
 
     // No memory for starter
     expect(existsSync(join(tmpDir, "memory"))).toBe(false);
+
+    // verify.sh accepts a fresh starter install (a stub stands in for the claude command)
+    writeFileSync(join(tmpDir, "claude"), "#!/bin/sh\necho stub\n", { mode: 0o755 });
+    const verify = spawnSync("bash", [join(tmpDir, "scripts/verify.sh")], {
+      cwd: tmpDir,
+      env: { ...process.env, PATH: `${tmpDir}:${process.env.PATH}` },
+    });
+    expect(verify.status).toBe(0);
   });
 });
 
@@ -375,7 +383,7 @@ describe("hook scripts", () => {
       quiet: true,
     });
 
-    for (const file of ["context-monitor.sh", "post-compact-restore.sh", "session-end-log.sh"]) {
+    for (const file of ["context-monitor.sh", "post-compact-restore.sh", "session-end-log.sh", "stop-verify.sh"]) {
       const result = spawnSync("bash", [join(tmpDir, ".claude/hooks", file)], {
         cwd: tmpDir,
         input: "{}",
@@ -436,9 +444,13 @@ describe("idempotency", () => {
 // ─── HARNESS_ROOT ───
 
 describe("HARNESS_ROOT", () => {
-  it("points to a directory with skills/hooks/rules", () => {
+  it("points to a directory with skills/hooks/rules that keeps session notes out of git", () => {
     expect(existsSync(join(HARNESS_ROOT, "skills"))).toBe(true);
     expect(existsSync(join(HARNESS_ROOT, "hooks"))).toBe(true);
     expect(existsSync(join(HARNESS_ROOT, "rules"))).toBe(true);
+
+    const ignored = readFileSync(join(HARNESS_ROOT, ".gitignore"), "utf-8").split("\n");
+    expect(ignored).toContain(".claude/handoff.md");
+    expect(ignored).toContain(".claude/session-log.md");
   });
 });

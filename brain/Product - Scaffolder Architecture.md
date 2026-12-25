@@ -19,7 +19,7 @@ language (TypeScript / Python / general), tier (starter / pro / expert), and pro
 target's `.claude/` and `memory/`. `verify` runs `scripts/verify.sh` (or a built-in fallback) to
 confirm `CLAUDE.md`, `.claude/settings.local.json`, and the skills/hooks/rules dirs exist.
 
-The payload that gets installed lives at the repo root (`skills/`, `hooks/`, `rules/`, `agents/`,
+The payload that gets installed lives at the repo root (`skills/`, `hooks/`, `rules/`,
 `templates/`, `scripts/`) and is enumerated in `package.json` `files`. This is the **product**, not
 this repo's own `.claude/`. The installer is covered by 19 tests in `test/install.test.js`.
 

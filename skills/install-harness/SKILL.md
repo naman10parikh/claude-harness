@@ -5,7 +5,7 @@ description: Install the claude-harness scaffold into a project without prompts,
 
 # Install the Harness
 
-claude-harness copies a tested `.claude/` setup (skills, hooks, rules, sub-agents, settings) and a
+claude-harness copies a tested `.claude/` setup (skills, hooks, rules, settings) and a
 `memory/` folder into a project. This skill installs it in one command and checks the result, so the
 next session starts with context loaded and the safety hooks on.
 
@@ -21,8 +21,8 @@ next session starts with context loaded and the safety hooks on.
    memory, the pre-compaction flush and 5 skills, for daily work. `expert` installs everything. When
    unsure, choose `pro`.
 2. **Try it in isolation first (optional).** With `E2B_API_KEY` set, run
-   `npx -y -p github:naman10parikh/claude-harness claude-harness sandbox-run --tier pro`. It installs
-   the harness inside a fresh E2B microVM and reports whether it worked, without touching this machine.
+   `npx -y -p github:naman10parikh/claude-harness claude-harness sandbox-run`. It installs
+   a small part of the harness, not a chosen tier, inside a fresh E2B microVM, without touching this machine.
 3. **Install it.** From the project folder, run
    `npx -y -p github:naman10parikh/claude-harness claude-harness init --name <project> --language typescript --tier pro --type web-app`.
    Languages are `typescript`, `python` or `general`; types are `web-app`, `cli-tool` or

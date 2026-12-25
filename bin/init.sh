@@ -50,7 +50,7 @@ mkdir -p "$CLAUDE_DIR/skills" "$CLAUDE_DIR/hooks" "$CLAUDE_DIR/rules" "$CLAUDE_D
 mkdir -p "$PROJECT_DIR/memory/daily" "$PROJECT_DIR/resources/unread" "$PROJECT_DIR/resources/read"
 
 # Copy skills
-echo "Installing 15 skills..."
+echo "Installing 18 skills..."
 for skill_dir in "$HARNESS_DIR/skills"/*/; do
   skill_name=$(basename "$skill_dir")
   mkdir -p "$CLAUDE_DIR/skills/$skill_name"
@@ -63,7 +63,7 @@ cp "$HARNESS_DIR/hooks/"*.sh "$CLAUDE_DIR/hooks/" 2>/dev/null || true
 chmod +x "$CLAUDE_DIR/hooks/"*.sh 2>/dev/null || true
 
 # Copy rules
-echo "Installing 3 rules..."
+echo "Installing 7 rules..."
 cp "$HARNESS_DIR/rules/"*.md "$CLAUDE_DIR/rules/"
 
 # Copy settings template and resolve paths
@@ -110,9 +110,9 @@ fi
 
 echo ""
 echo "Done! Installed:"
-echo "  15 skills     -> .claude/skills/"
+echo "  18 skills     -> .claude/skills/"
 echo "  6 hooks       -> .claude/hooks/"
-echo "  3 rules       -> .claude/rules/"
+echo "  7 rules       -> .claude/rules/"
 echo "  Hook config   -> .claude/settings.local.json"
 echo "  Memory        -> memory/"
 echo "  Scripts       -> scripts/"

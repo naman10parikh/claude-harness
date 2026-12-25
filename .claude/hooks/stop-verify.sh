@@ -39,7 +39,9 @@ fi
 # --- End circuit breaker ---
 
 # Check: compaction count — if >= 1, FORCE stop (each compaction loses 70-80% of detail)
-SESSION_COUNTER="/tmp/claude-compact-session-count"
+# One count per session, the same file name as in pre-compact-memory-flush.sh.
+SESSION_ID=$({ [ -t 0 ] || cat; } | grep -o '"session_id" *: *"[^"]*"' | head -1 | cut -d'"' -f4 | tr -cd 'A-Za-z0-9-' || true)
+SESSION_COUNTER="/tmp/claude-compact-session-count${SESSION_ID:+-$SESSION_ID}"
 if [ -f "$SESSION_COUNTER" ]; then
   COMPACT_COUNT=$(cat "$SESSION_COUNTER")
   if [ "$COMPACT_COUNT" -ge 1 ]; then
@@ -55,11 +57,10 @@ Context compacted. A fresh session should continue this work.
 
 ## To resume (pick one):
 1. **Auto-switch (recommended):** `./scripts/auto-switch.sh --interactive`
-2. **Manual:** Start new `claude` session, then: `/ceo-launch` → "Continue from handoff"
-3. **Remote trigger:** Already scheduled if RemoteTrigger API is available
+2. **Manual:** Start new `claude` session, then say: "Read .claude/handoff.md if it is there, and .claude/anchor-state.md, then carry on"
 
 ## Context preserved in:
-- `.claude/handoff.md` — full session state
+- `.claude/handoff.md`: full session state, only if the session wrote it with the `handoff` skill
 - `.claude/anchor-state.md` — pre-compaction snapshot
 - `memory/daily/{today}.md` — session log
 - `memory/LEARNINGS.md` — all patterns
@@ -67,7 +68,7 @@ Context compacted. A fresh session should continue this work.
 ## Maintainer directive: "Don't tell me to create a new chat — DO IT."
 MIGRATION_EOF
 
-    echo "Context compacted ${COMPACT_COUNT}x — FORCING stop. Handoff + anchor-state written. Migration instructions at .claude/migration-pending.md. Run: ./scripts/auto-switch.sh --interactive" >&2
+    echo "Context compacted ${COMPACT_COUNT}x — FORCING stop. Anchor state is in .claude/anchor-state.md. No hook writes a handoff: .claude/handoff.md is there only if you wrote it. Migration instructions at .claude/migration-pending.md. Run: ./scripts/auto-switch.sh --interactive" >&2
     rm -f "$COUNTER_FILE"
     exit 0
   fi

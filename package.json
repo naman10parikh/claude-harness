@@ -66,6 +66,6 @@
     "url": "git+https://github.com/naman10parikh/claude-harness.git"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.18.1"
   }
 }

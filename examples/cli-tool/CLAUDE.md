@@ -23,10 +23,6 @@ TypeScript strict, Node.js 18+, commander.js, Zod, Vitest
 4. One thing at a time. Ship the smallest useful version.
 5. Test end-to-end. `npx .` must produce the expected output.
 
-## Skills (15 available)
-
-`/deep-think` `/architect` `/sprint` `/troubleshoot` `/self-improve` `/validate` `/recover` `/handoff` `/memory-compression` `/skill-creator` `/harness-review` `/model-routing` `/integrate-resources` `/skill-routing` `/loop-integration`
-
 ## Session Protocol
 
 1. Start: Read this file + memory/daily/ for context.

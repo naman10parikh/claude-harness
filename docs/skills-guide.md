@@ -10,7 +10,7 @@ Skills are slash commands that teach Claude *when* and *how* to apply specialize
 - **On-demand cost:** Full skill content loaded only when invoked (typically 200-800 tokens)
 - **Compare to MCP:** ~4,200 tokens per MCP server, always loaded
 
-With 36 skills, total startup cost is ~2,500 tokens. The same functionality via MCP servers would cost ~150,000 tokens — 60x more.
+With 18 skills (the expert tier), total startup cost is ~1,300 tokens. One MCP server for each would cost ~75,000 tokens, 60x more.
 
 ### The CSO Pattern (Chief Skill Officer)
 
@@ -23,8 +23,7 @@ Key triggers:
 | Architecture decision | `/architect` or `/deep-think` |
 | New feature | `/sprint` to plan it |
 | Debugging an error | `/troubleshoot` |
-| Working on `.tsx` files | Design rules auto-load (glob pattern) |
-| Large multi-file task | `/fractal-delegation` |
+| Working on `.tsx` files | Nothing: the design rule is already loaded (expert tier) |
 | Weekly maintenance | `/self-improve` |
 | Processing new articles | `/integrate-resources` |
 
@@ -86,7 +85,7 @@ Auto-generates new skills from patterns discovered by `/self-improve`. The meta-
 
 **Use when:** A pattern has been confirmed 3+ times and should be codified.
 
-### Workflow (5 skills)
+### Workflow (4 skills)
 
 #### `/sprint`
 
@@ -97,29 +96,6 @@ Breaks a large goal into 2-hour focused chunks:
 - Creates a task list with priorities
 
 **Use when:** Starting a new feature or project. Planning a work session.
-
-#### `/fractal-delegation`
-
-The CEO operating system for large tasks. Teaches Claude to decompose, delegate, and monitor:
-
-```
-CEO (You — Opus) — Decompose, route, delegate, monitor, integrate
-    ├── VP Research (sub-agents, Haiku)
-    ├── VP Frontend (worktree agent, Sonnet)
-    ├── VP Backend (worktree agent, Sonnet)
-    └── VP Quality (sub-agents, Sonnet)
-```
-
-Four delegation patterns:
-
-| Pattern | When | How |
-|---------|------|-----|
-| Research Swarm | Need information, not code | 3-5 background sub-agents (Haiku) |
-| Worktree Agents | Non-overlapping code changes | Each agent in isolated git worktree |
-| Fractal Teams | Large features, 3+ packages | Agents containing sub-agents |
-| Directive Swarm | maintainer voice dumps | Full decomposition + parallel execution |
-
-**Use when:** Task would take >15 minutes. Has 2+ independent workstreams.
 
 #### `/troubleshoot`
 
@@ -156,46 +132,24 @@ Session-scoped cron jobs via CronCreate/CronList/CronDelete:
 
 **Use when:** Need recurring checks during a session.
 
-### Building (5 skills)
-
-| Skill | Purpose |
-|-------|---------|
-| `/agent-runtime` | Build agent runtime adapters (Claude Agent SDK + E2B sandboxes) |
-| `/heartbeat` | Set up agent health monitoring (cron-like checks) |
-| `/app-factory` | Scaffold web/mobile apps from templates |
-| `/secrets-setup` | Configure 1Password CLI + direnv for secrets |
-| `/memory-compression` | Manage agent memory files and prevent bloat |
-
-### Utility (12 skills)
+### Utility (6 skills)
 
 | Skill | Purpose |
 |-------|---------|
 | `/integrate-resources` | Process articles dropped into `resources/unread/` |
-| `/trending-data` | Collect trending AI/agent data from HN, GitHub, Reddit, X |
-| `/repo-scout` | Scout GitHub repos for relevant patterns |
-| `/transcript-capture` | Extract transcripts from YouTube and X threads |
-| `/mcp-setup` | Install MCP servers from catalog |
 | `/skill-routing` | Progressive disclosure for large skill libraries |
 | `/model-routing` | Auto-select the right model per task |
-| `/test-visual` | Browser-based visual testing |
-| `/playwright-test` | Playwright automation for web apps |
-| `/21st-sdk` | 21st.dev UI components |
-| `/ecosystem-reference` | Directory of Claude Code ecosystem repos |
-| `/cli-anything` | Generate CLIs so Claude can control any app |
+| `/validate` | Check harness setup is internally consistent |
+| `/recover` | Recovery protocol when things go wrong |
+| `/handoff` | Write session continuity document |
 
-### Operational (9 skills)
+### The Harness Itself (3 skills)
 
 | Skill | Purpose |
 |-------|---------|
-| `/darwin-loop` | Autonomous CEO execution loop |
-| `/ceo-workflow` | Deterministic CEO workflow for recursive companies |
-| `/ceo-launch` | Launch CEO in separate tmux session |
-| `/fractal-delegation` | CEO operating system (see above) |
-| `/feedback` | Process voice dumps into tasks |
-| `/content-launch` | Content distribution pipeline |
-| `/x-content-engine` | X/Twitter content with multi-persona review |
-| `/agentgrid-orchestrate` | Cross-pane Claude Code orchestration |
-| `/frontend-design` | Production-grade UI generation |
+| `/install-harness` | Install the harness into a project without prompts and confirm it |
+| `/debug-harness-hooks` | Find why a hook does not fire, fails, or blocks the wrong thing |
+| `/upgrade-harness` | Bring an installed harness up to date without losing local edits |
 
 ## Creating Your Own Skills
 

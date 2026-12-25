@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 
 # Secrets — never commit
 .env
@@ -8,7 +8,11 @@ node_modules/
 # Ephemeral harness state
 .claude/backups/
 .claude/anchor-state.md
+.claude/audit.jsonl
+.claude/migration-pending.md
 .claude/last-session-output.md
+.claude/handoff.md
+.claude/session-log.md
 .claude/overnight-logs/
 .claude/worktrees/
 .claude/vp-signals/*.done

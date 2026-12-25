@@ -18,9 +18,9 @@ Claude Code fires hooks at 7 lifecycle events:
 
 **Blocking hooks:** PreToolUse and Stop can block execution by exiting with code 2. Stderr output is shown to Claude as an error message. Exit 0 = allow, Exit 2 = block.
 
-## The Harness Hooks (12 scripts)
+## The Harness Hooks (6 scripts, 2 inline)
 
-### Session Lifecycle (5 hooks)
+### Session Lifecycle (3 hooks)
 
 #### session-start-context.sh (SessionStart)
 
@@ -29,20 +29,15 @@ The most important hook. Injects full context on every session start:
 ```
 === SESSION CONTEXT ===
 - CONTEXT.md (first 20 lines)
-- maintainer checklist
-- maintainer prompt titles
 - Today's daily log (last 50 lines)
 - Long-term memory (first 60 lines)
 - Recent learnings (last 30 lines)
 - Last 10 git commits
 - Unread resources alert
 - Git status summary
-- Skills/rules/agents inventory
-- MCP server count
-- Environment health (features passing, TypeScript errors)
+- Skills and rules inventory
 - Anchor state (if post-compaction, <2h old)
 - Last session output (if auto-switch, <1h old)
-- Terminal-specific context (via CLAUDE_TERMINAL_CONTEXT)
 ```
 
 Everything Claude needs to orient itself, in one injection.
@@ -58,26 +53,11 @@ Health checks that run alongside context injection:
 - Notes if no daily log exists for today
 - Warns if CONTEXT.md hasn't been modified in 48+ hours
 
-#### complete-story-alignment.sh (SessionStart)
-
-Reminds Claude about the north star vision document (`docs/VISION.md`). Shows line count, last modified date, and which sections to read for different types of work.
-
 #### session-end-log.sh (SessionEnd)
 
-Writes a session summary to two places:
+Appends a session summary to the daily log, `memory/daily/YYYY-MM-DD.md`.
 
-- `memory/daily/YYYY-MM-DD.md` — daily log (append)
-- `.claude/session-log.md` — master log (append)
-
-Records: timestamp, modified file count, file names (up to 20).
-
-#### worktree-cleanup.sh (SessionEnd)
-
-Cleans up abandoned git worktrees from agent teams:
-
-- Prunes git's internal worktree tracking
-- Removes worktrees with no uncommitted changes
-- Leaves worktrees with uncommitted work intact
+Records: the time and the modified file count.
 
 ### Context Compaction (2 hooks)
 
@@ -119,11 +99,9 @@ Re-injects critical context after compaction:
 3. Anchor state (pre-compaction snapshot)
 4. Today's daily log (last 40 lines)
 5. Handoff doc (session bridge)
-6. maintainer prompt titles
-7. Uncommitted files
-8. Recent commits
-9. Inventory count
-10. Instructions (hard stop if 2+ compactions, otherwise resume)
+6. Uncommitted files
+7. Recent commits
+8. Instructions (hard stop if 2+ compactions, otherwise resume)
 
 ### Safety (2 hooks)
 
@@ -153,12 +131,12 @@ pnpm-lock.yaml
 package-lock.json
 .env
 .env.local
-.env.production
+# .env.production is NOT blocked
 ```
 
 Exit 2 with message: "BLOCKED: Protected file. Use ask permission or manual edit."
 
-### Quality Gates (2 hooks)
+### Quality Gate (1 hook)
 
 #### stop-verify.sh (Stop)
 
@@ -166,46 +144,7 @@ Blocks Claude from stopping if work is incomplete:
 
 - **Checks uncommitted source files** — if >3 modified files and CONTEXT.md not updated, blocks stop
 - **Respects compaction** — if compacted 3+ times, allows stop (context is degraded)
-- **VP bypass** — VPs (pane labels starting with VP-, AG-, OSS-, Mgr-, Sub-) are never blocked
 - **Circuit breaker** — if hook fires >3 times in 60 seconds, allows stop (prevents infinite loops)
-
-#### task-completion-gate.sh (Stop)
-
-Blocks Claude from stopping if there's an active task:
-
-- Checks for `.claude/active-task.md` file
-- Blocks if task status isn't "done" or "blocked"
-- Removes task file when status is done/blocked
-- Same VP bypass and circuit breaker as stop-verify
-
-### Observability (2 hooks)
-
-#### post-push-verify.sh (PostToolUse, matcher: Bash)
-
-Triggers after `git push` commands:
-
-- Checks production health endpoint (HTTP status)
-- Checks GitHub Actions deploy workflow status
-- Reports results (informational, never blocks)
-
-#### audit-log.sh (PostToolUse)
-
-Append-only audit trail in JSONL format (`.claude/audit.jsonl`):
-
-- Logs state-changing tools: Write, Edit, Bash, Agent, NotebookEdit, TaskCreate, TaskUpdate, CronCreate
-- Skips read-only tools to reduce noise
-- Atomic writes with `flock` for multi-terminal safety
-- Auto-prunes at 10K lines (keeps recent 5K)
-
-Format:
-
-```json
-{"ts":"2026-03-17T20:15:30Z","tool":"Write","terminal":"platform","file":"src/index.ts"}
-```
-
-#### screenshot-cleanup.sh (SessionStart)
-
-Removes screenshot files older than 2 hours from `resources/screenshots/`. Prevents storage bloat from visual testing.
 
 ## Creating Your Own Hooks
 

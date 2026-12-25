@@ -1,6 +1,6 @@
 # claude-harness — Long-Term Memory (index)
 
-> Inherited memory-harness structure from Energy. One line per durable fact.
+> One line per durable fact.
 > Layers: this index → topics/ deep-dives → daily/ logs → archive/ (compressed >30d, never deleted).
 
 ## Architecture Decisions
@@ -21,14 +21,14 @@
 ## Key Patterns
 
 - **Two-harness separation.** Product payload (top-level `bin/ templates/ skills/ rules/ hooks/
-  agents/ examples/ scripts/ docs/`, listed in `package.json` `files`) vs this repo's own harness
+  examples/ scripts/ docs/`, listed in `package.json` `files`) vs this repo's own harness
   (`.claude/ brain/ identity/ memory/`). Tell them apart via `package.json` `files`.
 - **The harness is the product.** Output quality comes from the scaffold around the model.
 
 ## Technology Choices
 
-- Node `>=18`, ESM (`"type": "module"`). Deps: `commander` (CLI), `@inquirer/prompts` (prompts).
-- Tests: `vitest` — 19 tests in `test/install.test.js` (`npm test`).
+- Node `>=20.18.1`, ESM (`"type": "module"`). Deps: `commander` (CLI), `@inquirer/prompts` (prompts).
+- Tests: `vitest` — 20 tests in `test/install.test.js` (`pnpm test`).
 
 ## People & Resources
 
