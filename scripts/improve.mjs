@@ -42,16 +42,24 @@ const newer = (a, b) => {
   return false;
 };
 
+// pnpm's own `wanted` is the version in the lockfile; --compatible reports the newest one in range as `latest`.
+function compatible() {
+  return JSON.parse(run("pnpm", ["outdated", "--compatible", "--format", "json"]).stdout || "{}");
+}
+
 function outdated() {
   const args = CONFIG.pm === "pnpm" ? ["outdated", "--format", "json"] : ["outdated", "--json"];
   const res = run(CONFIG.pm, args); // exits 1 when anything is outdated
   try {
-    const rows = JSON.parse(res.stdout || "{}");
+    const rows = JSON.parse(res.stdout || (res.status === 0 ? "{}" : "")); // a failed check prints no JSON
+    if (rows.error && !rows.error.latest) return null; // or an error object in place of packages
+    const inRange = CONFIG.pm === "pnpm" ? compatible() : null;
+    const wanted = (pkg, v) => (inRange ? (inRange[pkg]?.latest ?? v.current) : v.wanted);
     return Object.entries(rows)
-      .map(([pkg, v]) => ({ pkg, current: v.current, wanted: v.wanted, latest: v.latest, deprecated: !!v.isDeprecated }))
+      .map(([pkg, v]) => ({ pkg, current: v.current, wanted: wanted(pkg, v), latest: v.latest, deprecated: !!v.isDeprecated }))
       .filter((d) => d.current && (d.deprecated || newer(d.latest, d.current))); // skip uninstalled optional peers
   } catch {
-    return [];
+    return null; // the check failed, which is not the same as nothing outdated
   }
 }
 
@@ -66,7 +74,8 @@ function trial(deps) {
 const base = existsSync(CONFIG.baseline) ? JSON.parse(readFileSync(CONFIG.baseline, "utf8")) : { evals_passed: 0 };
 const evals = review();
 const regression = evals.failed > 0 || evals.passed < (base.evals_passed ?? 0);
-const deps = outdated();
+const checked = outdated();
+const deps = checked ?? [];
 const tried = trial(deps);
 const proposals = [
   ...(tried
@@ -76,6 +85,7 @@ const proposals = [
   ...(evals.passed > (base.evals_passed ?? 0) && !evals.failed
     ? [`Raise eval/baseline.json evals_passed from ${base.evals_passed} to ${evals.passed}.`]
     : []),
+  ...(checked ? [] : [`The dependency check failed, so outdated packages are unknown: run \`${CONFIG.pm} outdated\` by hand.`]),
   ...deps.map((d) =>
     d.deprecated
       ? `Replace ${d.pkg}: the registry marks ${d.current} as deprecated.`

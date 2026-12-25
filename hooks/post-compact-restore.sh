@@ -10,7 +10,12 @@ TODAY=$(date '+%Y-%m-%d')
 DAILY_FILE="$PROJECT_DIR/memory/daily/$TODAY.md"
 TASK_FILE="$PROJECT_DIR/.claude/active-task.md"
 HANDOFF_FILE="$PROJECT_DIR/.claude/handoff.md"
-SESSION_COUNTER="/tmp/claude-compact-session-count"
+# The event on stdin names the session, so each session keeps its own count.
+SESSION_ID=""
+if [ ! -t 0 ]; then
+  SESSION_ID=$(LC_ALL=C sed -n 's/.*"session_id": *"\([A-Za-z0-9_-]*\)".*/\1/p' | tail -1 || true)
+fi
+SESSION_COUNTER="/tmp/claude-compact-session-count${SESSION_ID:+-$SESSION_ID}"
 
 echo "=== CONTEXT RESTORED AFTER COMPACTION ==="
 echo ""

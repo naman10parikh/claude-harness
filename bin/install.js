@@ -153,6 +153,8 @@ function generatePythonRule() {
 }
 
 function generateSettingsJson(projectDir, tier) {
+  // Hook commands run in a shell, so escape spaces and other special characters in the path.
+  const shellDir = projectDir.replace(/[\s"'\\$`&|;()<>*?!#~[\]{}^]/g, "\\$&");
   const template = readFileSync(
     join(HARNESS_ROOT, "templates", "settings.local.json"),
     "utf-8",
@@ -168,7 +170,7 @@ function generateSettingsJson(projectDir, tier) {
             hooks: [
               {
                 type: "command",
-                command: `${projectDir}/.claude/hooks/session-start-context.sh`,
+                command: `${shellDir}/.claude/hooks/session-start-context.sh`,
               },
             ],
           },
@@ -190,7 +192,7 @@ function generateSettingsJson(projectDir, tier) {
             hooks: [
               {
                 type: "command",
-                command: `${projectDir}/.claude/hooks/stop-verify.sh`,
+                command: `${shellDir}/.claude/hooks/stop-verify.sh`,
               },
             ],
           },
@@ -200,7 +202,7 @@ function generateSettingsJson(projectDir, tier) {
     return JSON.stringify(minimal, null, 2);
   }
 
-  return template.replace(/\$PROJECT_DIR/g, projectDir);
+  return template.replace(/\$PROJECT_DIR/g, () => JSON.stringify(shellDir).slice(1, -1));
 }
 
 /**
