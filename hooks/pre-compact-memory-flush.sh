@@ -108,7 +108,10 @@ ls -t "$BACKUP_DIR"/pre-compact-*.md 2>/dev/null | tail -n +11 | while IFS= read
 
 # 5. Signal for auto-switch
 if [ "$COUNT" -ge 2 ]; then
-  echo "context-degraded" > "/tmp/claude-session-signal"
+  # auto-switch.sh names its own signal file, so a session outside that loop never restarts it.
+  if [ -n "${CLAUDE_SESSION_SIGNAL:-}" ]; then
+    echo "context-degraded" > "$CLAUDE_SESSION_SIGNAL"
+  fi
   echo "WARNING: Compaction #$COUNT — context degrading. Write handoff."
 else
   echo "First compaction. Next triggers degradation warning."

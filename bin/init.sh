@@ -6,6 +6,9 @@ set -euo pipefail
 
 HARNESS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 PROJECT_DIR="${1:-$(pwd)}"
+# The hook commands need an absolute path.
+mkdir -p "$PROJECT_DIR"
+PROJECT_DIR="$(CDPATH='' cd "$PROJECT_DIR" && pwd)"
 CLAUDE_DIR="$PROJECT_DIR/.claude"
 
 echo "claude-harness — Battle-tested Claude Code scaffold"
@@ -68,7 +71,9 @@ cp "$HARNESS_DIR/rules/"*.md "$CLAUDE_DIR/rules/"
 
 # Copy settings template and resolve paths
 echo "Configuring hooks in settings.local.json..."
-sed "s|\$PROJECT_DIR|$PROJECT_DIR|g" "$HARNESS_DIR/templates/settings.local.json" > "$CLAUDE_DIR/settings.local.json"
+# Hook commands run in a shell, so escape the path for the shell, then for JSON, then for sed.
+HOOK_DIR=$(printf '%s\n' "$PROJECT_DIR" | sed -e 's/[][:space:]["'"'"'\\$`&|;()<>*?!#~{}^]/\\&/g' -e 's/[\\"]/\\&/g' -e 's/[\\&|]/\\&/g')
+sed "s|\$PROJECT_DIR|$HOOK_DIR|g" "$HARNESS_DIR/templates/settings.local.json" > "$CLAUDE_DIR/settings.local.json"
 
 # Copy CLAUDE.md template if none exists
 if [ ! -f "$PROJECT_DIR/CLAUDE.md" ]; then
@@ -105,6 +110,8 @@ if [ -f "$PROJECT_DIR/.gitignore" ]; then
     echo ".claude/backups/" >> "$PROJECT_DIR/.gitignore"
     echo ".claude/anchor-state.md" >> "$PROJECT_DIR/.gitignore"
     echo ".claude/last-session-output.md" >> "$PROJECT_DIR/.gitignore"
+    echo ".claude/handoff.md" >> "$PROJECT_DIR/.gitignore"
+    echo ".claude/overnight-logs/" >> "$PROJECT_DIR/.gitignore"
   fi
 fi
 

@@ -225,7 +225,10 @@ LAST_OUTPUT_FILE="$PROJECT_DIR/.claude/last-session-output.md"
 
 # --- 6. Signal auto-switch runner ---
 if [ "$COUNT" -ge 1 ]; then
-  echo "context-degraded" > "/tmp/claude-session-signal"
+  # auto-switch.sh names its own signal file, so a session outside that loop never restarts it.
+  if [ -n "${CLAUDE_SESSION_SIGNAL:-}" ]; then
+    echo "context-degraded" > "$CLAUDE_SESSION_SIGNAL"
+  fi
   echo "CRITICAL: Compaction #$COUNT — signaling for fresh session. HARD STOP at 1 compaction — migrate NOW."
 elif [ "$COUNT" -eq 1 ]; then
   echo "WARNING: First compaction. Next one triggers HARD STOP. Work efficiently, use sub-agents."

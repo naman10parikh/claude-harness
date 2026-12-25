@@ -14,7 +14,9 @@ PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJECT_DIR"
 
 LOG_DIR="$PROJECT_DIR/.claude/overnight-logs"
-SIGNAL_FILE="/tmp/claude-session-signal"
+# One signal file per loop. The hooks of the sessions it starts inherit the name.
+SIGNAL_FILE="/tmp/claude-session-signal-$$"
+export CLAUDE_SESSION_SIGNAL="$SIGNAL_FILE"
 LAST_OUTPUT_FILE="$PROJECT_DIR/.claude/last-session-output.md"
 HANDOFF_FILE="$PROJECT_DIR/.claude/handoff.md"
 

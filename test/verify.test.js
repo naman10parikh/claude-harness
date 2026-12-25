@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "fs";
+import { chmodSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "fs";
 import { join } from "path";
 import { spawnSync } from "child_process";
 import { tmpdir } from "os";
@@ -48,6 +48,16 @@ describe("verify.sh", () => {
   it("passes when only the owner can execute a hook", () => {
     chmodSync(join(tmpDir, ".claude/hooks/stop-verify.sh"), 0o700);
     expect(verify().status).toBe(0);
+  });
+
+  it("fails when the project moved and the settings still name the old folder", () => {
+    const moved = `${tmpDir}-moved`;
+    renameSync(tmpDir, moved);
+    tmpDir = moved;
+    const result = verify();
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("hook scripts not found");
+    expect(result.stdout).not.toContain("All checks passed");
   });
 
   it("fails when a hook is not executable", () => {

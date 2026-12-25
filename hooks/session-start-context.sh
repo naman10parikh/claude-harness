@@ -8,6 +8,11 @@ PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 CLAUDE_DIR="$PROJECT_DIR/.claude"
 TODAY=$(date '+%Y-%m-%d')
 DAILY_FILE="$PROJECT_DIR/memory/daily/$TODAY.md"
+# The event on stdin says how the session began: startup, clear, resume or compact.
+SOURCE=""
+if [ ! -t 0 ]; then
+  SOURCE=$(LC_ALL=C sed -n 's/.*"source": *"\([a-z]*\)".*/\1/p' | tail -1 || true)
+fi
 
 echo "=== SESSION CONTEXT ==="
 echo "Date: $TODAY"
@@ -80,7 +85,11 @@ if [ -f "$ANCHOR_FILE" ]; then
   if [ "$ANCHOR_AGE" -lt 120 ]; then
     echo ""
     echo "=== POST-COMPACTION ANCHOR STATE (${ANCHOR_AGE}m ago) ==="
-    cat "$ANCHOR_FILE"
+    # The compaction warning is about the session that wrote it, so a new session does not get it.
+    case "$SOURCE" in
+      startup|clear) LC_ALL=C sed '/^## Compaction Health$/,$d' "$ANCHOR_FILE" ;;
+      *) cat "$ANCHOR_FILE" ;;
+    esac
     echo ">>> Context was recently compacted. Read the anchor state above."
   else
     rm -f "$ANCHOR_FILE"

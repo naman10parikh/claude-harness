@@ -94,13 +94,15 @@ function copyDir(src, dest) {
 function copyFile(src, dest) {
   mkdirSync(dirname(dest), { recursive: true });
   cpSync(src, dest);
+  if (dest.endsWith(".sh")) chmodSync(dest, 0o755);
 }
 
 function makeExecutable(dir) {
   if (!existsSync(dir)) return;
   for (const f of readdirSync(dir)) {
     const fp = join(dir, f);
-    if (statSync(fp).isFile() && f.endsWith(".sh")) {
+    // existsSync is false for a broken symlink, where statSync would throw.
+    if (f.endsWith(".sh") && existsSync(fp) && statSync(fp).isFile()) {
       chmodSync(fp, 0o755);
     }
   }
@@ -120,21 +122,23 @@ function gitCheck(projectDir) {
 
 function updateGitignore(projectDir) {
   const gitignorePath = join(projectDir, ".gitignore");
-  const additions = [
-    "",
-    "# claude-harness",
+  const entries = [
     ".claude/backups/",
     ".claude/anchor-state.md",
     ".claude/last-session-output.md",
+    ".claude/handoff.md",
+    ".claude/overnight-logs/",
   ];
 
-  if (existsSync(gitignorePath)) {
-    const content = readFileSync(gitignorePath, "utf-8");
-    if (content.includes(".claude/backups/")) return;
-    writeFileSync(gitignorePath, content + additions.join("\n") + "\n");
-  } else {
-    writeFileSync(gitignorePath, additions.slice(1).join("\n") + "\n");
-  }
+  const content = existsSync(gitignorePath)
+    ? readFileSync(gitignorePath, "utf-8")
+    : "";
+  // Add only what is missing, so a project installed earlier gets the newer entries too.
+  const lines = content.split("\n").map((line) => line.trim());
+  const missing = entries.filter((entry) => !lines.includes(entry));
+  if (missing.length === 0) return;
+  const additions = ["# claude-harness", ...missing].join("\n") + "\n";
+  writeFileSync(gitignorePath, content ? content + "\n" + additions : additions);
 }
 
 function generatePythonRule() {
@@ -335,13 +339,17 @@ export function install(opts) {
     let claudeContent;
 
     if (existsSync(examplePath)) {
-      claudeContent = readFileSync(examplePath, "utf-8");
+      // The examples carry a sample title; the project's own name goes there.
+      claudeContent = readFileSync(examplePath, "utf-8").replace(
+        /^# .*/,
+        "# [PROJECT_NAME]",
+      );
     } else {
       claudeContent = readFileSync(templatePath, "utf-8");
     }
 
     claudeContent = claudeContent
-      .replace(/\[PROJECT_NAME\]/g, projectName)
+      .replace(/\[PROJECT_NAME\]/g, () => projectName)
       .replace(/\[SKILL_COUNT\]/g, String(skillCount));
 
     writeFileSync(join(projectDir, "CLAUDE.md"), claudeContent);
@@ -385,9 +393,7 @@ export function install(opts) {
       }
     }
   }
-  if (scriptCount > 0) {
-    makeExecutable(join(projectDir, "scripts"));
-  }
+  // copyFile made our scripts executable; the user's own files in scripts/ keep their mode.
 
   // ─── .gitignore update ───
   if (gitCheck(projectDir)) {
