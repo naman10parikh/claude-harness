@@ -9,7 +9,12 @@ MEMORY_DIR="$PROJECT_DIR/memory"
 DAILY_DIR="$MEMORY_DIR/daily"
 BACKUP_DIR="$PROJECT_DIR/.claude/backups"
 ANCHOR_FILE="$PROJECT_DIR/.claude/anchor-state.md"
-SESSION_COUNTER="/tmp/claude-compact-session-count"
+# The event on stdin names the session, so each session keeps its own count.
+SESSION_ID=""
+if [ ! -t 0 ]; then
+  SESSION_ID=$(LC_ALL=C sed -n 's/.*"session_id": *"\([A-Za-z0-9_-]*\)".*/\1/p' | tail -1 || true)
+fi
+SESSION_COUNTER="/tmp/claude-compact-session-count${SESSION_ID:+-$SESSION_ID}"
 TODAY=$(date '+%Y-%m-%d')
 DAILY_FILE="$DAILY_DIR/$TODAY.md"
 TIMESTAMP=$(date '+%Y-%m-%dT%H-%M-%S')
@@ -99,7 +104,7 @@ echo "$COUNT" > "$SESSION_COUNTER"
 } >> "$DAILY_FILE"
 
 # 4. Prune old backups (keep last 10)
-ls -t "$BACKUP_DIR"/pre-compact-*.md 2>/dev/null | tail -n +11 | xargs rm -f 2>/dev/null || true
+ls -t "$BACKUP_DIR"/pre-compact-*.md 2>/dev/null | tail -n +11 | while IFS= read -r OLD_BACKUP; do rm -f "$OLD_BACKUP"; done || true
 
 # 5. Signal for auto-switch
 if [ "$COUNT" -ge 2 ]; then

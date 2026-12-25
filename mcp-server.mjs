@@ -78,13 +78,17 @@ function countFiles(dir) {
 }
 
 function handleScaffoldPlan(id, args) {
-  const tier = ["starter", "pro", "expert"].includes(args.tier) ? args.tier : "pro";
-  const language = ["typescript", "python", "general"].includes(args.language)
-    ? args.language
-    : "general";
-  const projectType = ["web-app", "cli-tool", "agent-project"].includes(args.projectType)
-    ? args.projectType
-    : "cli-tool";
+  const tier = args.tier ?? "pro";
+  const language = args.language ?? "general";
+  const projectType = args.projectType ?? "cli-tool";
+  // Refuse an unknown value, as `init` does, instead of planning a different install.
+  const { properties } = TOOLS.find((t) => t.name === "scaffold_plan").inputSchema;
+  for (const [key, value] of Object.entries({ tier, language, projectType })) {
+    if (!properties[key].enum.includes(value)) {
+      rpcErr(id, -32602, `scaffold_plan: '${key}' must be one of: ${properties[key].enum.join(", ")}`);
+      return;
+    }
+  }
 
   const tmp = mkdtempSync(join(tmpdir(), "ch-mcp-plan-"));
   try {

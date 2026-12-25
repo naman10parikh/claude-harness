@@ -35,10 +35,11 @@ echo -n "Hooks: "
 HOOK_COUNT=$(find "$CLAUDE_DIR/hooks" -name "*.sh" -type f 2>/dev/null | wc -l | tr -d ' ')
 if [ "$HOOK_COUNT" -gt 0 ]; then
   # Check executable
-  NON_EXEC=$(find "$CLAUDE_DIR/hooks" -name "*.sh" -type f ! -perm -111 2>/dev/null | wc -l | tr -d ' ')
+  NON_EXEC=$(find "$CLAUDE_DIR/hooks" -name "*.sh" -type f ! -perm -100 2>/dev/null | wc -l | tr -d ' ')
   if [ "$NON_EXEC" -gt 0 ]; then
-    echo "WARN ($HOOK_COUNT hooks, $NON_EXEC not executable)"
+    echo "FAILED ($HOOK_COUNT hooks, $NON_EXEC not executable)"
     echo "  Fix: chmod +x $CLAUDE_DIR/hooks/*.sh"
+    ERRORS=$((ERRORS + 1))
   else
     echo "OK ($HOOK_COUNT hooks, all executable)"
   fi
@@ -60,10 +61,11 @@ fi
 # 5. Settings
 echo -n "Settings: "
 if [ -f "$CLAUDE_DIR/settings.local.json" ]; then
-  if python3 -m json.tool "$CLAUDE_DIR/settings.local.json" >/dev/null 2>&1 || node -e "JSON.parse(require('fs').readFileSync('$CLAUDE_DIR/settings.local.json'))" 2>/dev/null; then
+  if python3 -m json.tool "$CLAUDE_DIR/settings.local.json" >/dev/null 2>&1 || node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$CLAUDE_DIR/settings.local.json" 2>/dev/null; then
     echo "OK (valid JSON)"
   else
-    echo "WARN (exists but may have invalid JSON)"
+    echo "INVALID JSON (the hooks in it cannot load)"
+    ERRORS=$((ERRORS + 1))
   fi
 else
   echo "MISSING"
