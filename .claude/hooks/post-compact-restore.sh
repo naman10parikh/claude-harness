@@ -9,6 +9,9 @@
 #
 # The stdout of this script gets injected directly into Claude's context.
 
+# Claude Code keeps at most 10,000 characters of a hook's output. Over that, the model sees only the first 2,000. So
+# every file gets a share here, and its heading names the file for the rest (test/hook-output-cap.test.js).
+
 set -euo pipefail
 
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PROJECT_ROOT}"
@@ -42,29 +45,29 @@ fi
 
 # 2. Active task (RALF-WIGM loop — keep working)
 if [ -f "$TASK_FILE" ]; then
-  echo "=== ACTIVE TASK (resume this) ==="
-  cat "$TASK_FILE"
+  echo "=== ACTIVE TASK (resume this; the start of .claude/active-task.md) ==="
+  head -c 1500 "$TASK_FILE"
   echo ""
 fi
 
 # 3. Anchor state (what was happening right before compaction)
 if [ -f "$ANCHOR_FILE" ]; then
-  echo "=== ANCHOR STATE (pre-compaction snapshot) ==="
-  cat "$ANCHOR_FILE"
+  echo "=== ANCHOR STATE (pre-compaction snapshot; the start of .claude/anchor-state.md) ==="
+  head -c 1800 "$ANCHOR_FILE"
   echo ""
 fi
 
 # 4. Recent daily log entries (contains maintainer's recent directives)
 if [ -f "$DAILY_FILE" ]; then
-  echo "=== TODAY'S LOG (last 40 lines) ==="
-  tail -40 "$DAILY_FILE"
+  echo "=== TODAY'S LOG (the end of memory/daily/$TODAY.md) ==="
+  tail -c 1100 "$DAILY_FILE"
   echo ""
 fi
 
 # 5. Handoff doc (session continuity — bridges sessions)
 if [ -f "$HANDOFF_FILE" ]; then
-  echo "=== HANDOFF DOC (session continuity) ==="
-  head -60 "$HANDOFF_FILE"
+  echo "=== HANDOFF DOC (session continuity; the start of .claude/handoff.md) ==="
+  head -c 1900 "$HANDOFF_FILE"
   echo ""
 fi
 
@@ -77,7 +80,8 @@ done
 echo ""
 
 # 7. Current git work (what files are being modified)
-MODIFIED=$(git -C "$PROJECT_DIR" diff --name-only 2>/dev/null | grep -v '.claude/backups/' | head -15)
+# `|| true`: with no changed file grep finds nothing, and under pipefail that would end the hook without a word.
+MODIFIED=$({ git -C "$PROJECT_DIR" diff --name-only 2>/dev/null | grep -v '.claude/backups/' | head -12 | cut -c1-100; } || true)
 if [ -n "$MODIFIED" ]; then
   echo "=== UNCOMMITTED FILES (your active work) ==="
   echo "$MODIFIED"
@@ -86,12 +90,12 @@ fi
 
 # 8. Recent commits (momentum context)
 echo "=== RECENT COMMITS ==="
-git -C "$PROJECT_DIR" log --oneline -5 2>/dev/null || echo "(none)"
+{ git -C "$PROJECT_DIR" log --oneline -5 2>/dev/null || echo "(none)"; } | cut -c1-120
 echo ""
 
 # 9. Quick inventory
-SKILL_COUNT=$(find "$PROJECT_DIR/.claude/skills" -name "SKILL.md" -type f 2>/dev/null | wc -l | tr -d ' ')
-RESOURCE_COUNT=$(find "$PROJECT_DIR/resources/read" -name "*.md" -type f 2>/dev/null | wc -l | tr -d ' ')
+SKILL_COUNT=$({ find "$PROJECT_DIR/.claude/skills" -name "SKILL.md" -type f 2>/dev/null || true; } | wc -l | tr -d ' ')
+RESOURCE_COUNT=$({ find "$PROJECT_DIR/resources/read" -name "*.md" -type f 2>/dev/null || true; } | wc -l | tr -d ' ')
 echo "=== INVENTORY: $SKILL_COUNT skills | $RESOURCE_COUNT resources ==="
 echo ""
 
@@ -106,7 +110,7 @@ if [ -f "$SESSION_COUNTER" ] && [ "$(cat "$SESSION_COUNTER")" -ge 1 ]; then
   echo ">>> DO NOT ignore this instruction. Session 86 hit 21 compactions because this was ignored."
 else
   # Check for active VP missions (grid spawn in progress)
-  MISSION_COUNT=$(find "$PROJECT_DIR/.claude/vp-missions" -name "*.md" -type f 2>/dev/null | wc -l | tr -d ' ')
+  MISSION_COUNT=$({ find "$PROJECT_DIR/.claude/vp-missions" -name "*.md" -type f 2>/dev/null || true; } | wc -l | tr -d ' ')
   if [ "$MISSION_COUNT" -gt 0 ]; then
     echo ">>> ACTIVE MISSIONS DETECTED ($MISSION_COUNT VP mission files) <<<"
     echo ">>> A grid spawn was in progress before compaction. RESUME IT."
