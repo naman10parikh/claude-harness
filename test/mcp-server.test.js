@@ -83,3 +83,13 @@ it("scaffold_plan still uses its defaults for values left out", () => {
   const [answer] = plan({});
   expect(answer.result.content[0].text).toContain("tier=pro, language=general, projectType=cli-tool");
 });
+
+it("answers ping, keeps the digits of a long id, and reads a limit below 1 as the usual one", () => {
+  const search = { id: 2, method: "tools/call", params: { name: "memory_search", arguments: { query: "hooks", limit: 0.5 } } };
+  const lines = ['{"id":1,"method":"ping"}', JSON.stringify(search), '{"params":{"id":5,"a":"\\"id\\": 1"},"id":12345678901234567890,"method":"ping"}'];
+  const out = spawnSync(process.execPath, [join(HARNESS_ROOT, "mcp-server.mjs")], { input: lines.join("\n"), encoding: "utf-8" });
+  const [ping, found, long] = out.stdout.split("\n");
+  expect(JSON.parse(ping)).toEqual({ jsonrpc: "2.0", id: 1, result: {} });
+  expect(JSON.parse(found).result.content[0].text).toContain("5 hit(s)");
+  expect(long).toBe('{"id":12345678901234567890,"jsonrpc":"2.0","result":{}}');
+});

@@ -56,6 +56,7 @@ async function initCommand(targetDir, options) {
   }
 
   // Check if already initialized
+  let overwrite = false;
   if (existsSync(claudeDir) && !options.force) {
     const existing = existsSync(join(claudeDir, "settings.local.json"));
     if (existing) {
@@ -63,7 +64,7 @@ async function initCommand(targetDir, options) {
         console.log(c.yellow("  A harness already exists here. Pass --force to overwrite it."));
         process.exit(1);
       }
-      const overwrite = await confirm({
+      overwrite = await confirm({
         message: "A harness already exists in this directory. Overwrite?",
         default: false,
       });
@@ -139,6 +140,7 @@ async function initCommand(targetDir, options) {
     tier,
     projectType,
     force: options.force || false,
+    overwrite,
   });
 
   const tierConfig = TIERS[tier];
@@ -231,7 +233,7 @@ async function memorySearchCommand(query, options) {
     console.log(c.red("  Usage: claude-harness memory-search <query> [--limit N]"));
     process.exit(1);
   }
-  const limit = Number(options.limit) > 0 ? Number(options.limit) : 5;
+  const limit = Number(options.limit) >= 1 ? Number(options.limit) : 5;
   const results = memorySearch(q, { limit });
 
   // Observability: every query is a recorded run.
