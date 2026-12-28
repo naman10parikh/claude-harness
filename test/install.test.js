@@ -299,7 +299,7 @@ describe("settings.local.json", () => {
       join(tmpDir, ".claude/settings.local.json"),
       "utf-8",
     );
-    expect(raw).toContain("rm -rf");
+    expect(raw).toContain("mkfs");
     expect(raw).toContain("BLOCKED");
   });
 });

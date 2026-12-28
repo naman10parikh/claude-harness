@@ -13,7 +13,6 @@
 // built-ins only. Pattern follows plugsmith/src/mcp-server.ts and skillsmith/src/mcp.
 // Wired into .mcp.json as the "claude-harness" server.
 
-import * as readline from "node:readline";
 import { mkdtempSync, rmSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -156,9 +155,7 @@ const TOOLS = [
 ];
 
 // ─── Main stdio JSON-RPC loop ───
-const rl = readline.createInterface({ input: process.stdin });
-
-rl.on("line", (line) => {
+function handleLine(line) {
   const trimmed = line.trim();
   if (!trimmed) return;
 
@@ -170,9 +167,23 @@ rl.on("line", (line) => {
     return;
   }
 
-  const { id, method, params } = msg;
-  const p = params ?? {};
+  // JSON that is no request, such as null, 12 or [].
+  if (typeof msg?.method !== "string") {
+    rpcErr(null, -32600, "Invalid Request");
+    return;
+  }
 
+  const { id, method, params } = msg;
+  if (id === undefined) return; // a notification gets no answer
+  try {
+    handleRequest(id, method, params ?? {});
+  } catch (e) {
+    // One odd argument, or a temp folder that is gone, must not end the server.
+    rpcErr(id, -32603, e instanceof Error ? e.message : String(e));
+  }
+}
+
+function handleRequest(id, method, p) {
   switch (method) {
     case "initialize":
       ok(id, {
@@ -180,10 +191,6 @@ rl.on("line", (line) => {
         capabilities: { tools: {} },
         serverInfo: { name: "claude-harness", version: "1.0.0" },
       });
-      break;
-
-    case "notifications/initialized":
-      // notification — no response
       break;
 
     case "tools/list":
@@ -201,6 +208,17 @@ rl.on("line", (line) => {
     }
 
     default:
-      if (id !== undefined) rpcErr(id, -32601, `Method not found: ${String(method)}`);
+      rpcErr(id, -32601, `Method not found: ${method}`);
   }
+}
+
+// Split at the newline only: node:readline also ends a line at U+2028 and U+2029, which JSON text may hold as they are.
+let rest = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk) => {
+  const lines = chunk.split("\n");
+  lines[0] = rest + lines[0];
+  rest = lines.pop();
+  for (const line of lines) handleLine(line);
 });
+process.stdin.on("end", () => handleLine(rest));

@@ -17,6 +17,59 @@ function plan(...argSets) {
   return out.stdout.trim().split("\n").map((line) => JSON.parse(line));
 }
 
+// Send lines as they are and return every answer in order.
+function ask(lines, env = {}) {
+  const out = spawnSync(process.execPath, [join(HARNESS_ROOT, "mcp-server.mjs")], {
+    input: lines.join("\n") + "\n",
+    encoding: "utf-8",
+    env: { ...process.env, ...env },
+  });
+  expect(out.status, out.stderr).toBe(0);
+  return out.stdout.trim().split("\n").map((line) => JSON.parse(line));
+}
+
+it("answers odd lines as JSON-RPC 2.0 asks, and goes on", () => {
+  const search = '{"id":4,"method":"tools/call","params":{"name":"memory_search","arguments":{"query":"hooks\u{2028}and\u{2029}memory"}}}';
+  const answers = ask([
+    "null",
+    "12",
+    "[]",
+    '{"id":1,"method":"tools/call"}',
+    '{"id":2,"method":"tools/call","params":{"name":"toString"}}',
+    '{"id":3,"method":"toString"}',
+    search, // the line separators in the text are not escaped
+    '{"method":"notifications/cancelled"}', // no id, so no answer
+    '{"method":"tools/list"}', // no id, so no answer
+    '{"id":5,"method":"notifications/initialized"}',
+    '{"id":6,"method":"tools/call","params":{"name":{"toString":1}}}',
+    '{"id":7,"method":"tools/list"}',
+  ]);
+  expect(answers.map(({ id, error }) => [id, error?.code])).toEqual([
+    [null, -32600],
+    [null, -32600],
+    [null, -32600],
+    [1, -32601],
+    [2, -32601],
+    [3, -32601],
+    [4, undefined],
+    [5, -32601],
+    [6, -32603],
+    [7, undefined],
+  ]);
+  expect(answers[6].result.content[0].text).toContain("hooks\u{2028}and\u{2029}memory");
+});
+
+it("a temp folder that is gone fails one scaffold_plan call, not the server", () => {
+  const answers = ask(
+    ['{"id":1,"method":"tools/call","params":{"name":"scaffold_plan"}}', '{"id":2,"method":"tools/list"}'],
+    { TMPDIR: "/no/such/folder" },
+  );
+  expect(answers.map(({ id, error }) => [id, error?.code])).toEqual([
+    [1, -32603],
+    [2, undefined],
+  ]);
+});
+
 it("scaffold_plan refuses an unknown value instead of planning a default", () => {
   const answers = plan({ tier: "Expert" }, { language: "rust" }, { projectType: "library" });
   expect(answers).toHaveLength(3);

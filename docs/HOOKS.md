@@ -83,7 +83,9 @@ Configured directly in settings.local.json (no script file):
 
 ### Destructive Command Blocker (PreToolUse: Bash)
 
-Blocks: `rm -rf /`, `rm -rf ~/`, `sudo rm -rf`, `> /dev/sda`, `mkfs`, `dd if=/dev`
+Blocks: `rm -rf /`, `rm -rf ~/`, `sudo rm -rf`, `> /dev/sda`, `mkfs`, `dd if=/dev`, also with more spaces, with `-r`
+and `-f` in the other order or apart, with other flags behind them, and with `~` or `$HOME` for `~/`. It reads the command
+only, not the folder or the description.
 
 ### Protected File Blocker (PreToolUse: Write|Edit)
 

@@ -80,7 +80,14 @@ detect_exit_reason() {
     return
   fi
 
-  if grep -qi "rate limit\|usage limit\|token limit" "$session_log" 2>/dev/null; then
+  # A clean exit ends the loop, whatever the session's text mentions: each restart is a paid session. Only a last line that
+  # is the limit message itself still counts as a limit.
+  if [ "$exit_code" -eq 0 ] && [[ ! $(tail -n 1 "$session_log" 2>/dev/null) =~ ^[Yy]ou.*"ve hit your ".*limit ]]; then
+    echo "normal"
+    return
+  fi
+
+  if grep -qi "rate limit\|usage limit\|token limit\|hit your .*limit" "$session_log" 2>/dev/null; then
     echo "rate-limited"
     return
   fi
@@ -90,12 +97,7 @@ detect_exit_reason() {
     return
   fi
 
-  if [ "$exit_code" -ne 0 ]; then
-    echo "crash:$exit_code"
-    return
-  fi
-
-  echo "normal"
+  echo "crash:$exit_code"
 }
 
 # === Main Loop ===

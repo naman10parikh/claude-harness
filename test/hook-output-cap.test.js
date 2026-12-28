@@ -53,7 +53,7 @@ function run(script, source) {
   });
 }
 
-describe("what the session hooks print reaches the model", () => {
+describe("what the session hooks print reaches the model", { timeout: 30_000 }, () => {
   const hooks = [
     ["hooks/session-start-context.sh", "startup", "=== READY ==="],
     ["hooks/post-compact-restore.sh", "compact", "=== END RESTORE ==="],

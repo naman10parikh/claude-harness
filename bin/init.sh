@@ -10,6 +10,11 @@ PROJECT_DIR="${1:-$(pwd)}"
 mkdir -p "$PROJECT_DIR"
 PROJECT_DIR="$(CDPATH='' cd "$PROJECT_DIR" && pwd)"
 CLAUDE_DIR="$PROJECT_DIR/.claude"
+# JSON cannot hold a tab or a line break as it is, so the settings, and the blockers in them, would not load.
+if [ "$PROJECT_DIR" != "$(printf '%s' "$PROJECT_DIR" | LC_ALL=C tr -d '\001-\037')" ]; then
+  echo "Error: the folder name holds a tab, a line break or another control character. Rename it, or run: claude-harness init" >&2
+  exit 1
+fi
 
 echo "claude-harness — Battle-tested Claude Code scaffold"
 echo "===================================================="

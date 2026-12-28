@@ -156,9 +156,10 @@ function generatePythonRule() {
 `;
 }
 
-function generateSettingsJson(projectDir, tier) {
+export function generateSettingsJson(projectDir, tier) {
   // Hook commands run in a shell, so escape spaces and other special characters in the path.
-  const shellDir = projectDir.replace(/[\s"'\\$`&|;()<>*?!#~[\]{}^]/g, "\\$&");
+  // A shell drops a newline after a backslash, so that one goes in quotes.
+  const shellDir = projectDir.replace(/[\s"'\\$`&|;()<>*?!#~[\]{}^]/g, (c) => (c === "\n" ? "'\n'" : `\\${c}`));
   const template = readFileSync(
     join(HARNESS_ROOT, "templates", "settings.local.json"),
     "utf-8",
@@ -179,18 +180,7 @@ function generateSettingsJson(projectDir, tier) {
             ],
           },
         ],
-        PreToolUse: [
-          {
-            matcher: "Bash",
-            hooks: [
-              {
-                type: "command",
-                command:
-                  "if grep -qE '(rm -rf /|rm -rf ~/|sudo rm -rf|> /dev/sda|mkfs|dd if=/dev)'; then echo 'BLOCKED: Destructive system command detected.' >&2; exit 2; fi",
-              },
-            ],
-          },
-        ],
+        PreToolUse: [JSON.parse(template).hooks.PreToolUse[0]], // the Bash blocker, the same in every tier
         Stop: [
           {
             hooks: [
