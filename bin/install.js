@@ -10,7 +10,7 @@ import {
   chmodSync,
   statSync,
 } from "fs";
-import { join, dirname, resolve } from "path";
+import { join, dirname, relative, resolve } from "path";
 import { fileURLToPath } from "url";
 import { execSync } from "child_process";
 import { logRun } from "../lib/run-log.mjs";
@@ -73,7 +73,35 @@ export const TIERS = {
 // (macOS sprinkles .DS_Store into browsed dirs; Windows leaves Thumbs.db).
 const JUNK_FILES = new Set([".DS_Store", "Thumbs.db"]);
 
-function copyDir(src, dest) {
+/**
+ * Returns the function that writes every payload file, plus the lists it fills. A file of the user's own, which differs
+ * from ours, is kept. With `replace` it is replaced, after a copy of it is put in .claude/backups/.
+ */
+function fileWriter(projectDir, replace) {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const backup = join(".claude", "backups", `before-init-${stamp}`);
+  const kept = [];
+  const replaced = [];
+  const put = (dest, content, mode) => {
+    if (existsSync(dest)) {
+      if (readFileSync(dest).equals(Buffer.from(content))) return;
+      const rel = relative(projectDir, dest);
+      if (!replace) {
+        kept.push(rel);
+        return;
+      }
+      mkdirSync(dirname(join(projectDir, backup, rel)), { recursive: true });
+      cpSync(dest, join(projectDir, backup, rel));
+      replaced.push(rel);
+    }
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, content);
+    if (mode) chmodSync(dest, mode);
+  };
+  return { put, kept, replaced, backup };
+}
+
+function copyDir(src, dest, put) {
   if (!existsSync(src)) return 0;
   mkdirSync(dest, { recursive: true });
   let count = 0;
@@ -82,19 +110,17 @@ function copyDir(src, dest) {
     const srcPath = join(src, entry.name);
     const destPath = join(dest, entry.name);
     if (entry.isDirectory()) {
-      count += copyDir(srcPath, destPath);
+      count += copyDir(srcPath, destPath, put);
     } else {
-      cpSync(srcPath, destPath);
+      copyFile(srcPath, destPath, put);
       count++;
     }
   }
   return count;
 }
 
-function copyFile(src, dest) {
-  mkdirSync(dirname(dest), { recursive: true });
-  cpSync(src, dest);
-  if (dest.endsWith(".sh")) chmodSync(dest, 0o755);
+function copyFile(src, dest, put) {
+  put(dest, readFileSync(src), dest.endsWith(".sh") ? 0o755 : statSync(src).mode & 0o777);
 }
 
 function makeExecutable(dir) {
@@ -207,7 +233,8 @@ export function generateSettingsJson(projectDir, tier) {
  * @param {string} opts.language - typescript | python | general
  * @param {string} opts.tier - starter | pro | expert
  * @param {string} opts.projectType - web-app | cli-tool | agent-project
- * @param {boolean} [opts.force] - Overwrite existing files
+ * @param {boolean} [opts.force] - Replace existing files, CLAUDE.md too. A copy of each goes to .claude/backups/
+ * @param {boolean} [opts.overwrite] - The same, but keep CLAUDE.md. With neither, the user's own files are kept.
  * @param {boolean} [opts.quiet] - Suppress console output
  * @returns {{ skillCount: number, hookCount: number, ruleCount: number, scriptCount: number }}
  */
@@ -219,11 +246,13 @@ export function install(opts) {
     tier,
     projectType,
     force = false,
+    overwrite = false,
     quiet = false,
   } = opts;
   const claudeDir = join(projectDir, ".claude");
   const tierConfig = TIERS[tier];
   const log = quiet ? () => {} : (msg) => console.log(msg);
+  const { put, kept, replaced, backup } = fileWriter(projectDir, force || overwrite);
 
   // ─── Create directories ───
   mkdirSync(join(claudeDir, "skills"), { recursive: true });
@@ -243,12 +272,12 @@ export function install(opts) {
   const skillsSrc = join(HARNESS_ROOT, "skills");
   let skillCount = 0;
   if (tierConfig.skills === null) {
-    skillCount = copyDir(skillsSrc, join(claudeDir, "skills"));
+    skillCount = copyDir(skillsSrc, join(claudeDir, "skills"), put);
   } else {
     for (const skill of tierConfig.skills) {
       const src = join(skillsSrc, skill);
       if (existsSync(src)) {
-        copyDir(src, join(claudeDir, "skills", skill));
+        copyDir(src, join(claudeDir, "skills", skill), put);
         skillCount++;
       }
     }
@@ -261,7 +290,7 @@ export function install(opts) {
   if (tierConfig.hooks === null) {
     for (const f of readdirSync(hooksSrc)) {
       if (f.endsWith(".sh")) {
-        copyFile(join(hooksSrc, f), join(claudeDir, "hooks", f));
+        copyFile(join(hooksSrc, f), join(claudeDir, "hooks", f), put);
         hookCount++;
       }
     }
@@ -269,7 +298,7 @@ export function install(opts) {
     for (const hook of tierConfig.hooks) {
       const src = join(hooksSrc, hook);
       if (existsSync(src)) {
-        copyFile(src, join(claudeDir, "hooks", hook));
+        copyFile(src, join(claudeDir, "hooks", hook), put);
         hookCount++;
       }
     }
@@ -283,7 +312,7 @@ export function install(opts) {
   if (tierConfig.rules === null) {
     for (const f of readdirSync(rulesSrc)) {
       if (f.endsWith(".md")) {
-        copyFile(join(rulesSrc, f), join(claudeDir, "rules", f));
+        copyFile(join(rulesSrc, f), join(claudeDir, "rules", f), put);
         ruleCount++;
       }
     }
@@ -291,7 +320,7 @@ export function install(opts) {
     for (const rule of tierConfig.rules) {
       const src = join(rulesSrc, rule);
       if (existsSync(src)) {
-        copyFile(src, join(claudeDir, "rules", rule));
+        copyFile(src, join(claudeDir, "rules", rule), put);
         ruleCount++;
       }
     }
@@ -304,18 +333,18 @@ export function install(opts) {
       existsSync(tsRule) &&
       !existsSync(join(claudeDir, "rules", "typescript.md"))
     ) {
-      copyFile(tsRule, join(claudeDir, "rules", "typescript.md"));
+      copyFile(tsRule, join(claudeDir, "rules", "typescript.md"), put);
       ruleCount++;
     }
   } else if (language === "python") {
-    writeFileSync(join(claudeDir, "rules", "python.md"), generatePythonRule());
+    put(join(claudeDir, "rules", "python.md"), generatePythonRule());
     ruleCount++;
   }
   log(`  + ${ruleCount} rules -> .claude/rules/`);
 
   // ─── Generate settings.local.json ───
   const settingsContent = generateSettingsJson(projectDir, tier);
-  writeFileSync(join(claudeDir, "settings.local.json"), settingsContent);
+  put(join(claudeDir, "settings.local.json"), settingsContent);
 
   // ─── CLAUDE.md ───
   if (!existsSync(join(projectDir, "CLAUDE.md")) || force) {
@@ -342,7 +371,7 @@ export function install(opts) {
       .replace(/\[PROJECT_NAME\]/g, () => projectName)
       .replace(/\[SKILL_COUNT\]/g, String(skillCount));
 
-    writeFileSync(join(projectDir, "CLAUDE.md"), claudeContent);
+    put(join(projectDir, "CLAUDE.md"), claudeContent);
   }
 
   // ─── Memory templates ───
@@ -352,12 +381,14 @@ export function install(opts) {
       copyFile(
         join(HARNESS_ROOT, "templates", "memory", "MEMORY.md.template"),
         join(memoryDir, "MEMORY.md"),
+        put,
       );
     }
     if (!existsSync(join(memoryDir, "LEARNINGS.md"))) {
       copyFile(
         join(HARNESS_ROOT, "templates", "memory", "LEARNINGS.md.template"),
         join(memoryDir, "LEARNINGS.md"),
+        put,
       );
     }
   }
@@ -369,7 +400,7 @@ export function install(opts) {
     for (const f of readdirSync(scriptsSrc)) {
       if (f.endsWith(".sh")) {
         mkdirSync(join(projectDir, "scripts"), { recursive: true });
-        copyFile(join(scriptsSrc, f), join(projectDir, "scripts", f));
+        copyFile(join(scriptsSrc, f), join(projectDir, "scripts", f), put);
         scriptCount++;
       }
     }
@@ -378,7 +409,7 @@ export function install(opts) {
       const src = join(scriptsSrc, script);
       if (existsSync(src)) {
         mkdirSync(join(projectDir, "scripts"), { recursive: true });
-        copyFile(src, join(projectDir, "scripts", script));
+        copyFile(src, join(projectDir, "scripts", script), put);
         scriptCount++;
       }
     }
@@ -389,6 +420,9 @@ export function install(opts) {
   if (gitCheck(projectDir)) {
     updateGitignore(projectDir);
   }
+
+  if (kept.length > 0) log(`  ! kept your own ${kept.join(", ")}`);
+  if (replaced.length > 0) log(`  ! replaced ${replaced.join(", ")}; the old copies are in ${backup}/`);
 
   const result = { skillCount, hookCount, ruleCount, scriptCount };
 

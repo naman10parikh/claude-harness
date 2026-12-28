@@ -23,6 +23,7 @@ it("a folder called mkfs-tools does not stop every command in it", () => {
 
 it("a listed command is stopped in its other spellings too", () => {
   const listed = ["rm -rf ~", 'rm -rf "$HOME"', "rm -fr /", "rm -r -f /", "rm -rf --no-preserve-root /", "rm  -rf  /", "sudo  rm -rf x"];
+  listed.push("rm -rfv /", "rm --recursive --force /", "rm -rf build /", "sudo rm --force --recursive x");
   for (const command of [...listed, "cat x >/dev/sda"])
     expect(fire("starter", "Bash", { command }), command).toBe(2);
   for (const command of ["rm -rf ./dist", 'rm -rf "$HOMEBREW_CACHE"', "cat /dev/null > x"])

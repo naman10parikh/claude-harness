@@ -1,10 +1,10 @@
 // Rules that must hold for every input, each tried on 1,000 or more generated ones. A broken rule prints its input.
 import { it, expect, afterAll } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
-import { join } from "path";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
+import { dirname, join } from "path";
 import { spawnSync } from "child_process";
 import { tmpdir } from "os";
-import { HARNESS_ROOT, generateSettingsJson } from "../bin/install.js";
+import { HARNESS_ROOT, generateSettingsJson, install } from "../bin/install.js";
 import { loadEnv } from "../lib/load-env.mjs";
 
 // A small seeded generator, so a failure comes back on every run.
@@ -70,11 +70,15 @@ it("hook commands: the shell runs the hook in the project's own folder, whatever
 
 it("blockers: a protected file is stopped in every folder, a listed command in its other spellings too, a harmless one never", () => {
   const gap = () => pick([" ", "  ", "    "]);
-  const flags = () => pick(["-rf", "-fr", "-Rf", "-r -f", "-f" + gap() + "-R"]) + pick(["", "", " -v", " --no-preserve-root"]);
-  const rm = (target) => "rm" + gap() + flags() + gap() + target;
+  const flags = () =>
+    pick(["-rf", "-fr", "-Rf", "-r -f", "-f" + gap() + "-R", "-rfv", "-vfr", "-Irvf", "--recursive --force", "--force -r", "-f -v --recursive"]) +
+    pick(["", "", " -v", " --no-preserve-root"]);
+  const others = () => pick(["", "", "build" + gap(), "build ./a/b" + gap(), '"my dir"' + gap()]);
+  const rm = (target) => "rm" + gap() + flags() + gap() + others() + target;
   const home = ["~", "~/", "$HOME", '"$HOME"', "${HOME}/x"];
-  const listed = () => pick([rm(pick(["/", "/*", '"/"', ...home])), "sudo" + gap() + rm("x"), "mkfs.ext4 y", "dd  if=/dev/zero", "cat x >/dev/sda"]);
-  const harmless = () => pick(["ls", "cat /dev/null > x", rm(pick(["node_modules", "./dist", "$HOMEBREW_CACHE"]))]);
+  const listed = () => pick([rm(pick(["/", "/*", '"/"', ...home])), "sudo" + gap() + rm("x"), "rm build -rf /", "mkfs.ext4 y", "dd  if=/dev/zero", "cat x >/dev/sda"]);
+  const harmless = () => pick(["ls", "cat /dev/null > x", rm(pick(["node_modules", "./dist", "$HOMEBREW_CACHE"])) + pick(["", " && ls /", "; cd ~", " 2>/dev/null", " > /dev/null", "\ncd /w", " | tee /w/log"]),
+    "rm -f /w/a.log", "rm -r build /w/b", "rm --force /w/a.log", "docker run --rm -v /w:/w -w /w node", "git rm -r --cached /w/a"]);
   const event = (input) => ({ cwd: "/w/" + text(), tool_input: input });
   const commands = many(1000, () => {
     const stop = random() < 0.5;
@@ -116,3 +120,30 @@ it("auto-switch: a session that ends well ends the loop, whatever it printed", (
   const reasons = run("bash", ["-c", detect + "\n" + loop]).split("\n");
   logs.forEach((log, i) => expect(reasons[i], JSON.stringify(log)).toBe("normal"));
 }, 60_000); // one small process a case, slow on a busy machine
+
+it("init: without --force every file the user has stays as it was; with it, a copy of each replaced one is kept", () => {
+  // Every path that init can write, and text of the user's own in about half of them.
+  const probe = join(tmp, "probe");
+  const base = { projectName: "x", language: "python", projectType: "cli-tool", quiet: true };
+  install({ ...base, projectDir: probe, tier: "expert" });
+  const paths = readdirSync(probe, { recursive: true }).filter((path) => statSync(join(probe, path)).isFile());
+  let files = 0;
+  for (let i = 0; i < 70; i++) {
+    const projectDir = join(tmp, "user" + i);
+    const replace = pick(["", "force", "overwrite"]); // overwrite is a yes to init's question
+    const own = paths.filter(() => random() < 0.5).map((path) => [path, "mine " + i + text()]);
+    for (const [path, content] of own) {
+      mkdirSync(dirname(join(projectDir, path)), { recursive: true });
+      writeFileSync(join(projectDir, path), content);
+    }
+    install({ ...base, projectDir, tier: pick(["starter", "pro", "expert"]), [replace]: true });
+    const [backup = "none"] = replace ? readdirSync(join(projectDir, ".claude/backups")) : [];
+    for (const [path, content] of own) {
+      const now = readFileSync(join(projectDir, path), "utf-8");
+      const copy = join(projectDir, ".claude/backups", backup, path);
+      expect(now === content || !replace ? now : readFileSync(copy, "utf-8"), path).toBe(content);
+    }
+    files += own.length;
+  }
+  expect(files).toBeGreaterThan(1000);
+}, 60_000);

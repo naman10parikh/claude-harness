@@ -23,6 +23,9 @@ This:
 3. For `pro` and `expert`, creates `memory/` with MEMORY.md, LEARNINGS.md and a `daily/` folder
 4. Writes `CLAUDE.md` only when you have none. `--force` replaces the one you have
 
+A skill, hook, rule or script of your own with the same name stays as it is, and `init` names it. When you choose to
+overwrite, or pass `--force`, the old copy of each replaced file goes to `.claude/backups/before-init-<time>/`.
+
 ### What Gets Installed
 
 ```

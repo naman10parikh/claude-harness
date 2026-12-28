@@ -33,7 +33,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if grep -qE '\"command\": *\"([^\"\\\\]|\\\\.)*(rm +-([rR]f|f[rR]|[rR] +-f|f +-[rR])( +-[-a-z]+)* +(/|~|\\\\\"/\\\\\"|(\\\\\")?\\$\\{?HOME[^A-Z_])|sudo +rm +-([rR]f|f[rR]|[rR] +-f|f +-[rR])|> */dev/sda|mkfs|dd +if=/dev)'; then echo 'BLOCKED: Destructive system command detected.' >&2; exit 2; fi"
+            "command": "if grep -qE '\"command\": *\"([^\"\\\\]|\\\\.)*(rm( +([^ ;&|<>\"\\\\]|\\\\\")+)* +(-[a-zA-Z]*([rR][a-zA-Z]*f|f[a-zA-Z]*[rR])[a-zA-Z]*|(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)( +([^ ;&|<>\"\\\\]|\\\\\")+)* +(-[a-zA-Z]*f[a-zA-Z]*|--force)|(-[a-zA-Z]*f[a-zA-Z]*|--force)( +([^ ;&|<>\"\\\\]|\\\\\")+)* +(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive))( +([^ ;&|<>\"\\\\]|\\\\\")+)* +(/|~|\\\\\"/\\\\\"|(\\\\\")?\\$\\{?HOME[^A-Z_])|sudo +rm( +([^ ;&|<>\"\\\\]|\\\\\")+)* +(-[a-zA-Z]*([rR][a-zA-Z]*f|f[a-zA-Z]*[rR])[a-zA-Z]*|(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)( +([^ ;&|<>\"\\\\]|\\\\\")+)* +(-[a-zA-Z]*f[a-zA-Z]*|--force)|(-[a-zA-Z]*f[a-zA-Z]*|--force)( +([^ ;&|<>\"\\\\]|\\\\\")+)* +(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive))|> */dev/sda|mkfs|dd +if=/dev)'; then echo 'BLOCKED: Destructive system command detected.' >&2; exit 2; fi"
           }
         ]
       },

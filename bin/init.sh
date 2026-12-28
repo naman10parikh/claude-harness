@@ -16,6 +16,20 @@ if [ "$PROJECT_DIR" != "$(printf '%s' "$PROJECT_DIR" | LC_ALL=C tr -d '\001-\037
   exit 1
 fi
 
+if [ -e "$CLAUDE_DIR/settings.local.json" ]; then
+  echo "Error: .claude/settings.local.json already exists, and this script would replace it. Run: claude-harness init (it asks, and keeps a copy)" >&2
+  exit 1
+fi
+
+# Copy a file, but keep one of the user's own that has the same name.
+put() {
+  if [ -e "$2" ] && ! cmp -s "$1" "$2"; then
+    echo "  Kept your own ${2#"$PROJECT_DIR/"}"
+  else
+    cp "$1" "$2"
+  fi
+}
+
 echo "claude-harness — Battle-tested Claude Code scaffold"
 echo "===================================================="
 echo ""
@@ -62,17 +76,17 @@ echo "Installing 18 skills..."
 for skill_dir in "$HARNESS_DIR/skills"/*/; do
   skill_name=$(basename "$skill_dir")
   mkdir -p "$CLAUDE_DIR/skills/$skill_name"
-  cp "$skill_dir/SKILL.md" "$CLAUDE_DIR/skills/$skill_name/SKILL.md"
+  put "$skill_dir/SKILL.md" "$CLAUDE_DIR/skills/$skill_name/SKILL.md"
 done
 
 # Copy hooks
 echo "Installing 6 hooks..."
-cp "$HARNESS_DIR/hooks/"*.sh "$CLAUDE_DIR/hooks/" 2>/dev/null || true
+for hook in "$HARNESS_DIR/hooks/"*.sh; do put "$hook" "$CLAUDE_DIR/hooks/$(basename "$hook")"; done
 chmod +x "$CLAUDE_DIR/hooks/"*.sh 2>/dev/null || true
 
 # Copy rules
 echo "Installing 7 rules..."
-cp "$HARNESS_DIR/rules/"*.md "$CLAUDE_DIR/rules/"
+for rule in "$HARNESS_DIR/rules/"*.md; do put "$rule" "$CLAUDE_DIR/rules/$(basename "$rule")"; done
 
 # Copy settings template and resolve paths
 echo "Configuring hooks in settings.local.json..."
@@ -103,8 +117,9 @@ fi
 # Copy scripts
 echo "Installing scripts..."
 mkdir -p "$PROJECT_DIR/scripts"
-cp "$HARNESS_DIR/scripts/auto-switch.sh" "$PROJECT_DIR/scripts/" 2>/dev/null || true
-cp "$HARNESS_DIR/scripts/verify.sh" "$PROJECT_DIR/scripts/" 2>/dev/null || true
+for script in auto-switch.sh verify.sh; do
+  if [ -f "$HARNESS_DIR/scripts/$script" ]; then put "$HARNESS_DIR/scripts/$script" "$PROJECT_DIR/scripts/$script"; fi
+done
 chmod +x "$PROJECT_DIR/scripts/"*.sh 2>/dev/null || true
 
 # Update .gitignore

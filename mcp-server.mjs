@@ -20,8 +20,9 @@ import { search as memorySearch, indexStats } from "./lib/memory-search.mjs";
 import { install, TIERS } from "./bin/install.js";
 
 // ─── JSON-RPC helpers ───
-function send(obj) {
-  process.stdout.write(JSON.stringify(obj) + "\n");
+let idText = null; // the id of the request in hand, with the digits the client wrote, when JSON.parse rounds it
+function send({ id, ...rest }) {
+  process.stdout.write(`{"id":${id !== null && idText !== null ? idText : JSON.stringify(id)},${JSON.stringify(rest).slice(1)}\n`);
 }
 function ok(id, result) {
   send({ jsonrpc: "2.0", id, result });
@@ -41,7 +42,7 @@ function handleMemorySearch(id, args) {
     rpcErr(id, -32602, "memory_search requires a non-empty 'query' string");
     return;
   }
-  const limit = Number(args.limit) > 0 ? Number(args.limit) : 5;
+  const limit = Number(args.limit) >= 1 ? Number(args.limit) : 5;
   const results = memorySearch(query, { limit });
   const stats = indexStats();
   const lines = [
@@ -175,6 +176,12 @@ function handleLine(line) {
 
   const { id, method, params } = msg;
   if (id === undefined) return; // a notification gets no answer
+  // JSON.parse rounds a number above 2^53. With every number outside a string made a string, it keeps the digits.
+  const quoteNumber = (part) => (part[0] === '"' ? part : `"${part}"`);
+  idText =
+    typeof id === "number" && !Number.isSafeInteger(id)
+      ? JSON.parse(trimmed.replace(/"(?:[^"\\]|\\.)*"|-?\d[\d.eE+-]*/g, quoteNumber)).id
+      : null;
   try {
     handleRequest(id, method, params ?? {});
   } catch (e) {
@@ -191,6 +198,10 @@ function handleRequest(id, method, p) {
         capabilities: { tools: {} },
         serverInfo: { name: "claude-harness", version: "1.0.0" },
       });
+      break;
+
+    case "ping":
+      ok(id, {});
       break;
 
     case "tools/list":

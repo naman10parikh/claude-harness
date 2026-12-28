@@ -85,9 +85,10 @@ changed tier into a scratch folder and read what it wrote. From a clone, set
   email. CI's leak check covers only seven folders (not `agents/`, `docs/` or `lib/`) and a short list of names. It
   does not look for keys, so check those yourself.
 - **Additive.** Never delete a user's files. `init` writes CLAUDE.md only when it is missing (or with `--force`) and
-  never overwrites MEMORY.md or LEARNINGS.md. It can overwrite `.claude/settings.local.json` and any skill, hook,
-  rule or script of the same name. The check that refuses a second install without `--force` looks only for
-  `.claude/settings.local.json`, so keep it and do not rely on it for other files.
+  never overwrites MEMORY.md or LEARNINGS.md. A skill, hook, rule or script of the user's own with the same name is
+  kept. Only an overwrite the user chose, or `--force`, replaces files, and a copy of each goes to `.claude/backups/`
+  first. Write every payload file through `put` in `bin/install.js`. The check that refuses a second install without
+  `--force` looks only for `.claude/settings.local.json`, so keep it and do not rely on it for other files.
 
 ## What not to do
 
