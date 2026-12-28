@@ -43,7 +43,7 @@ The script detects why Claude exited:
 | Signal             | Source                              | Action               |
 | ------------------ | ----------------------------------- | -------------------- |
 | `context-degraded` | Signal file from pre-compact hook   | Restart immediately  |
-| `rate-limited`     | Grep session log for limit messages | Wait, then restart   |
+| `rate-limited`     | Non-zero exit and a limit message   | Wait, then restart   |
 | `crash:{code}`     | Non-zero exit code                  | Wait 30s, then retry |
 | `normal`           | Clean exit                          | Stop loop            |
 

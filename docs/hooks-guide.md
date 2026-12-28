@@ -169,7 +169,8 @@ exit 0
 
 Claude Code passes the event to a command hook as JSON on stdin, for example
 `{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}`. Read a field with
-`jq -r '.tool_input.command'`, or match the whole event with `grep`. There is no `CLAUDE_TOOL_INPUT`
+`jq -r '.tool_input.command'`, or match that field with `grep`, as the two blockers do. The event also holds the
+project's path, so a pattern for the whole event can match a folder's name. There is no `CLAUDE_TOOL_INPUT`
 environment variable: a hook that reads one sees an empty string.
 
 | Variable | Available In | Contents |

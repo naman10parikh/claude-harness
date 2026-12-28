@@ -4,7 +4,7 @@ import { program } from "commander";
 import { select, input, confirm } from "@inquirer/prompts";
 import { existsSync } from "fs";
 import { join, resolve } from "path";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import { install, TIERS } from "./install.js";
 import { search as memorySearch, indexStats } from "../lib/memory-search.mjs";
 import { logRun } from "../lib/run-log.mjs";
@@ -188,7 +188,7 @@ async function verifyCommand() {
 
   if (existsSync(verifyScript)) {
     try {
-      execSync(`bash "${verifyScript}"`, { cwd: projectDir, stdio: "inherit" });
+      execFileSync("bash", [verifyScript], { cwd: projectDir, stdio: "inherit" });
     } catch {
       process.exit(1);
     }

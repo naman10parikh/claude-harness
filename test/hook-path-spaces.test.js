@@ -15,10 +15,10 @@ afterEach(() => {
   rmSync(tmpDir, { recursive: true, force: true });
 });
 
-describe("hook commands in a project path with a space", () => {
-  for (const tier of ["starter", "pro"]) {
-    it(`run for the ${tier} tier`, () => {
-      const projectDir = join(tmpDir, "my app");
+describe("hook commands in a project path with a space or a line break", () => {
+  for (const [tier, folder] of [["starter", "my app"], ["pro", "my app"], ["pro", "my\napp"]]) {
+    it(`run for the ${tier} tier in ${JSON.stringify(folder)}`, () => {
+      const projectDir = join(tmpDir, folder);
       install({
         projectDir,
         projectName: "test",
