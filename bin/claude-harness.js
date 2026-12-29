@@ -2,10 +2,10 @@
 
 import { program } from "commander";
 import { select, input, confirm } from "@inquirer/prompts";
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { join, resolve } from "path";
 import { execFileSync } from "child_process";
-import { install, TIERS } from "./install.js";
+import { HARNESS_ROOT, install, TIERS } from "./install.js";
 import { search as memorySearch, indexStats } from "../lib/memory-search.mjs";
 import { logRun } from "../lib/run-log.mjs";
 import { loadEnv } from "../lib/load-env.mjs";
@@ -189,6 +189,11 @@ async function verifyCommand() {
   const verifyScript = join(projectDir, "scripts", "verify.sh");
 
   if (existsSync(verifyScript)) {
+    // init keeps a scripts/verify.sh that the project already had, and an older harness left an older one.
+    const own = join(HARNESS_ROOT, "scripts", "verify.sh");
+    if (readFileSync(verifyScript, "utf-8") !== readFileSync(own, "utf-8")) {
+      console.log(c.yellow(`  This runs your project's scripts/verify.sh, which differs from the harness's own check: bash ${own}\n`));
+    }
     try {
       execFileSync("bash", [verifyScript], { cwd: projectDir, stdio: "inherit" });
     } catch {

@@ -24,7 +24,7 @@ Read your project's architecture docs before making decisions:
 
 ## Reference Patterns
 
-- Harness > model (same model, different scaffold: 42% vs 78%)
+- Fit the harness to the model: GPT-5.4 scored 51.3% in one harness and 94.9% in another on the same test ([arXiv 2606.26158](https://arxiv.org/abs/2606.26158)). On average the model counts for more, and the harness mostly changes the cost ([arXiv 2612.05657](https://arxiv.org/abs/2612.05657))
 - Bootstrap memory under 2,000 tokens (always loaded)
 - Progressive disclosure (load skills on demand, not upfront)
 - Model routing by step complexity (cheap for parsing, expensive for architecture)

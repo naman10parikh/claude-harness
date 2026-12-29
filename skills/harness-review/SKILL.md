@@ -5,7 +5,7 @@ description: Review a Claude Code harness for quality, token efficiency, and cor
 
 ## The Core Insight
 
-Same model with scaffold A scores 42%. Same model with scaffold B scores 78%. The harness IS the product.
+A harness that fits its model badly wastes it: GPT-5.4 scored 51.3% in one harness and 94.9% in another on the same test ([arXiv 2606.26158](https://arxiv.org/abs/2606.26158)). Over many models the model counts for more, and the harness mostly changes what a task costs ([arXiv 2612.05657](https://arxiv.org/abs/2612.05657)). So test each part, and take out what does not earn its place.
 
 ## Review Checklist
 
