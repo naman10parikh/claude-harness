@@ -1,6 +1,6 @@
 // Rules that must hold for every input, each tried on 1,000 or more generated ones. A broken rule prints its input.
 import { it, expect, afterAll } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import { spawnSync } from "child_process";
 import { tmpdir } from "os";
@@ -120,6 +120,17 @@ it("auto-switch: a session that ends well ends the loop, whatever it printed", (
   const reasons = run("bash", ["-c", detect + "\n" + loop]).split("\n");
   logs.forEach((log, i) => expect(reasons[i], JSON.stringify(log)).toBe("normal"));
 }, 60_000); // one small process a case, slow on a busy machine
+
+it("init --force on a link keeps the text in the copy, and leaves the file it points to alone", () => {
+  const projectDir = join(tmp, "linked");
+  mkdirSync(projectDir);
+  writeFileSync(join(projectDir, "AGENTS.md"), "mine");
+  symlinkSync("AGENTS.md", join(projectDir, "CLAUDE.md"));
+  install({ projectDir, projectName: "x", language: "general", projectType: "cli-tool", tier: "starter", quiet: true, force: true });
+  const [backup] = readdirSync(join(projectDir, ".claude/backups"));
+  expect(readFileSync(join(projectDir, "AGENTS.md"), "utf-8")).toBe("mine");
+  expect(readFileSync(join(projectDir, ".claude/backups", backup, "CLAUDE.md"), "utf-8")).toBe("mine");
+});
 
 it("init: without --force every file the user has stays as it was; with it, a copy of each replaced one is kept", () => {
   // Every path that init can write, and text of the user's own in about half of them.

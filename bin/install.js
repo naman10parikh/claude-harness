@@ -2,13 +2,14 @@
 
 import {
   mkdirSync,
-  cpSync,
   existsSync,
   readFileSync,
   writeFileSync,
   readdirSync,
   chmodSync,
   statSync,
+  lstatSync,
+  rmSync,
 } from "fs";
 import { join, dirname, relative, resolve } from "path";
 import { fileURLToPath } from "url";
@@ -91,7 +92,10 @@ function fileWriter(projectDir, replace) {
         return;
       }
       mkdirSync(dirname(join(projectDir, backup, rel)), { recursive: true });
-      cpSync(dest, join(projectDir, backup, rel));
+      // Read and write, not cpSync: that copies a link as a link, which holds none of the text.
+      writeFileSync(join(projectDir, backup, rel), readFileSync(dest), { mode: statSync(dest).mode & 0o777 });
+      // Take a link away before the write, which would go through it: CLAUDE.md is often a link to AGENTS.md.
+      if (lstatSync(dest).isSymbolicLink()) rmSync(dest);
       replaced.push(rel);
     }
     mkdirSync(dirname(dest), { recursive: true });
@@ -329,10 +333,8 @@ export function install(opts) {
   // Add language-specific rule
   if (language === "typescript") {
     const tsRule = join(rulesSrc, "typescript.md");
-    if (
-      existsSync(tsRule) &&
-      !existsSync(join(claudeDir, "rules", "typescript.md"))
-    ) {
+    // Expert has copied it already, with every other rule.
+    if (existsSync(tsRule) && tierConfig.rules !== null) {
       copyFile(tsRule, join(claudeDir, "rules", "typescript.md"), put);
       ruleCount++;
     }
