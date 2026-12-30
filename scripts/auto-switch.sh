@@ -17,6 +17,8 @@ LOG_DIR="$PROJECT_DIR/.claude/overnight-logs"
 # One signal file per loop. The hooks of the sessions it starts inherit the name.
 SIGNAL_FILE="/tmp/claude-session-signal-$$"
 export CLAUDE_SESSION_SIGNAL="$SIGNAL_FILE"
+# At a usage limit a session waits for the reset and goes on, instead of ending and losing its place.
+export CLAUDE_CODE_RETRY_WATCHDOG=1
 LAST_OUTPUT_FILE="$PROJECT_DIR/.claude/last-session-output.md"
 HANDOFF_FILE="$PROJECT_DIR/.claude/handoff.md"
 
