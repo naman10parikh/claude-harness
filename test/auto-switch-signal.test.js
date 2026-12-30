@@ -8,6 +8,7 @@ import { tmpdir } from "os";
 // Stands in for claude: its first run fires the pre-compact hook twice, later runs just finish.
 const STUB = `#!/bin/bash
 echo run >> "$CALLS"
+echo "$CLAUDE_CODE_RETRY_WATCHDOG" > "$CALLS.waits"
 [ "$(wc -l < "$CALLS")" -eq 1 ] || exit 0
 if [ "$FROM" = "other" ]; then unset CLAUDE_SESSION_SIGNAL; fi
 for _ in 1 2; do
@@ -60,5 +61,10 @@ describe("auto-switch signal", () => {
     rmSync(join(tmpDir, "calls"));
     rmSync(`/tmp/claude-compact-session-count-${sid}`, { force: true });
     expect(sessionsStarted("own")).toBe(2);
+  }, 30000);
+
+  it("tells each session to wait at a usage limit, so it keeps its place", () => {
+    sessionsStarted("other");
+    expect(readFileSync(join(tmpDir, "calls.waits"), "utf-8")).toBe("1\n");
   }, 30000);
 });
