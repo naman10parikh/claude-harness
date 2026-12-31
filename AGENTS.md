@@ -63,7 +63,7 @@ sub-agents in `agents/` are a separate set. They read and report; the parent edi
 
 ```bash
 pnpm install          # Node 20.19+ or 22.13+ (tests run on 20 in CI, the daily loop on 22); no build step
-pnpm test             # 20 unit tests of the installer
+pnpm test             # the unit tests in test/: the installer, the hooks, the scripts and the MCP server
 pnpm run eval         # 23 golden tasks
 pnpm improve          # the self-improvement loop; writes logs/improve/latest.md
 TRY=$(mktemp -d); CLAUDE_HARNESS_RUNS_FILE=/tmp/runs.jsonl node bin/claude-harness.js init "$TRY" --name try --language general --tier starter --type cli-tool; echo "$TRY"
@@ -107,7 +107,7 @@ changed tier into a scratch folder and read what it wrote. From a clone, set
 | `lib/` | Memory search, the run log, the E2B sandbox runner, a small `.env` loader. |
 | `skills/`, `hooks/`, `rules/`, `templates/`, `examples/`, `scripts/`, `docs/` | The payload. `hooks/hooks.json` wires the plugin's session-start hook. |
 | `agents/` | Seven general sub-agents. Nothing installs them today. |
-| `test/`, `eval/` | 20 unit tests and 23 golden tasks (L1 payload invariants, L2 live scaffolds, L3 surfaces). |
+| `test/`, `eval/` | The unit tests, and 23 golden tasks (L1 payload invariants, L2 live scaffolds, L3 surfaces). |
 | `identity/`, `memory/`, `brain/` | SOUL, BRAND, HEARTBEAT and MEMORY; long-term memory and append-only LEARNINGS; the Obsidian brain. |
 | `.claude-plugin/`, `gemini-extension.json`, `.well-known/agent-card.json` | Claude Code plugin (named `harness`), Gemini CLI extension, A2A agent card. |
 | `dsip.json`, `scripts/improve.mjs`, `.github/workflows/` | The self-improvement contract, its loop, CI (structure, leaks, tests, golden tasks) and the daily loop. |
