@@ -210,7 +210,7 @@ Each reads its event as JSON on stdin.
 
 ```bash
 pnpm install          # no build step
-pnpm test             # 20 unit tests of the installer
+pnpm test             # the unit tests in test/: the installer, the hooks, the scripts and the MCP server
 pnpm run eval         # 23 golden tasks: payload invariants, live installs, the CLI, MCP server, hooks
 pnpm improve          # the self-improvement loop; writes logs/improve/latest.md
 ```

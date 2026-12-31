@@ -16,7 +16,7 @@ This harness ships with the same eval discipline it scaffolds for others: the ha
 
 ```bash
 pnpm run eval      # the 23 golden tasks
-pnpm test          # 20 unit tests of the installer
+pnpm test          # the unit tests in test/
 node bin/claude-harness.js --help
 ```
 
