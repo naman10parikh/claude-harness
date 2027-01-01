@@ -39,3 +39,6 @@ jobs:
 
       - name: Run golden-task evals (L1 invariants, L2 live scaffolds, L3 surfaces)
         run: pnpm run eval
+
+      - name: Tests of the guards in .claude/hooks
+        run: node --test .claude/hooks/check-guards.mjs
