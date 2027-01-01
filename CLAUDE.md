@@ -16,7 +16,7 @@ where things live and what not to do. This file adds only what Claude Code loads
   `block-dangerous-commands.cjs` and `protect-secrets.cjs`), a PostToolUse audit line in
   `.claude/audit.jsonl`, the pre-compaction memory flush, the stop check and the session-end log.
   Test the two guard scripts with `node --test .claude/hooks/check-guards.mjs`, and the session and
-  compaction hooks with `node --test .claude/hooks/check-sessions.mjs`.
+  compaction hooks with `node --test .claude/hooks/check-sessions.mjs`. No test runs the audit and session-end hooks: try them by hand.
   The inline blocker matches text, so it also refuses `rm -rf /tmp/try` and any command that quotes `rm -rf /`.
   Git ignores `audit.jsonl`. Keep it out of commits.
 - **Sub-agents:** `.claude/agents/`, flat. Use `payload-reviewer` before committing anything under the

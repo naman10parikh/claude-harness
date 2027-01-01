@@ -16,10 +16,10 @@ work inside a better harness, so the harness is the product.
 
 | Surface | Paths | Who it is for |
 | --- | --- | --- |
-| **The payload** (listed in `package.json` `files`) | `bin/ lib/ templates/ skills/ rules/ hooks/ examples/ scripts/ docs/` | Shipped to users. `init` copies skills, hooks, rules and shell scripts from it, and writes settings, CLAUDE.md and memory. `agents/` is not in `files`, and neither `init` nor the plugin installs it. |
-| **This repository's own harness** | `.claude/ brain/ identity/ memory/` | How agents behave while developing claude-harness |
+| **The payload** (listed in `package.json` `files`) | `bin/ lib/ mcp-server.mjs .claude-plugin/ templates/ skills/ rules/ hooks/ examples/ scripts/ docs/` | Shipped to users. `init` copies skills, hooks, rules and shell scripts from it, and writes settings, CLAUDE.md and memory. `agents/` is not in `files`, and neither `init` nor the plugin installs it. |
+| **This repository's own harness** | `.claude/ brain/ identity/ memory/` | How agents behave here. The plugin also ships `harness-auditor`. |
 
-A change to top-level `skills/` changes what every user receives; a change to `.claude/skills/`
+A change to top-level `skills/` changes what users receive; a change to `.claude/skills/`
 changes how you behave here. When in doubt, check `package.json` `files`.
 
 ## Its tools and how to call them
@@ -31,14 +31,14 @@ So a push to `main` reaches users at once: run every check first. Pushing a `v*`
 
 | Command | What it does |
 | --- | --- |
-| `init [dir] [--name n] [--language l] [--tier t] [--type p] [--force]` | Install the harness. With all four flags it asks nothing; any flag left out is asked for. Without a terminal it will not overwrite an existing harness unless `--force`. |
+| `init [dir] [--name n] [--language l] [--tier t] [--type p] [--force]` | Install the harness. Pass all four flags: in a terminal it asks for a missing one, without a terminal it exits 1. Without a terminal it will not overwrite an existing harness unless `--force`. |
 | `verify` | Check an installed harness (runs `scripts/verify.sh` when present). |
 | `sandbox-run` | Smoke test: run `bin/init.sh` with a small part of the payload (2 skills, 1 hook, 1 rule) in a fresh E2B microVM. `--tier` is accepted but only logged. Needs `E2B_API_KEY`. |
-| `memory-search <query...> [--limit n]` | BM25 search over this repository's own notes (brain/, docs/, memory/, identity/). |
+| `memory-search <query...> [--limit n]` | BM25 search over this repository's docs/. In a clone, `node bin/claude-harness.js` also searches brain/, memory/ and identity/. |
 | `--help`, `--version` | Help and version. |
 
 Values: `--language typescript|python|general`, `--tier starter|pro|expert`,
-`--type web-app|cli-tool|agent-project`. Every install, search and sandbox run appends a line to
+`--type web-app|cli-tool|agent-project`. Every `init`, `memory-search` and `sandbox-run` appends a line to
 `logs/runs.jsonl` (or to `CLAUDE_HARNESS_RUNS_FILE`).
 
 **MCP server.** `npx -y -p github:naman10parikh/claude-harness claude-harness-mcp` speaks JSON-RPC
@@ -78,7 +78,7 @@ changed tier into a scratch folder and read what it wrote. From a clone, set
 
 - **Counts move together.** A new skill, hook or rule in the payload changes the counts in
   `test/install.test.js`, `eval/golden-tasks.json`, `.github/workflows/ci.yml`, `bin/init.sh`,
-  `.claude-plugin/manifest.json`, `docs/` and the README.
+  `.claude-plugin/manifest.json`, `docs/` and what `git grep "[0-9] skills"` finds.
 - **Hooks are portable.** Start with `#!/bin/bash`, use `$CLAUDE_PROJECT_DIR`, and guard `git` and
   `find` pipelines with `|| true`: hooks run under `set -euo pipefail` in folders you do not control.
 - **No leaks in the payload.** No secrets, home-folder paths, internal project names or personal
